@@ -8,6 +8,7 @@ import androidx.fragment.app.Fragment
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceScreen
 import io.github.adamstottdev.updater.AppUpdater
+import io.github.adamstottdev.vpnmonitor.display.Stage
 import io.github.adamstottdev.vpnmonitor.service.MonitorService
 import io.github.adamstottdev.vpnmonitor.vpn.VpnState
 
@@ -43,7 +44,9 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
         return true
     }
 
-    fun openLook(state: VpnState) = open(LookFragment.forState(state))
+    fun openState(state: VpnState) = open(StateFragment.forState(state))
+
+    fun openLook(state: VpnState, stage: Stage) = open(LookFragment.forLook(state, stage))
 
     private fun open(fragment: Fragment) {
         supportFragmentManager.beginTransaction()

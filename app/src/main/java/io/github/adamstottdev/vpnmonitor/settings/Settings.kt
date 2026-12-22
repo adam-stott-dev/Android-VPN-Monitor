@@ -7,6 +7,7 @@ import io.github.adamstottdev.vpnmonitor.display.Look
 import io.github.adamstottdev.vpnmonitor.display.Motion
 import io.github.adamstottdev.vpnmonitor.display.Position
 import io.github.adamstottdev.vpnmonitor.display.Shape
+import io.github.adamstottdev.vpnmonitor.display.Stage
 import io.github.adamstottdev.vpnmonitor.display.Style
 import io.github.adamstottdev.vpnmonitor.vpn.VpnState
 
@@ -24,10 +25,10 @@ class Settings(context: Context) {
         get() = prefs.getBoolean(KEY_SETUP_DONE, false)
         set(value) = prefs.edit().putBoolean(KEY_SETUP_DONE, value).apply()
 
-    /** How [state] is shown. Each state keeps the same keys in a file of its own. */
-    fun look(state: VpnState): Look {
-        val p = lookPrefs(state)
-        val d = Look.default(state)
+    /** How [state] is shown. Each stage of each state keeps the same keys in a file of its own. */
+    fun look(state: VpnState, stage: Stage = Stage.PRIMARY): Look {
+        val p = lookPrefs(state, stage)
+        val d = defaults(state, stage)
         return Look(
             style = p.enum("style", d.style),
             color = p.getInt("color", d.color),
@@ -41,14 +42,27 @@ class Settings(context: Context) {
             thickness = p.getInt("thickness", d.thickness).coerceIn(2, 100),
             text = p.getString("text", null)?.trim() ?: d.text,
             showSeconds = p.getString("show_for", null)?.toIntOrNull() ?: d.showSeconds,
-            afterwards = p.enum("afterwards", d.afterwards),
+        )
+    }
+
+    /** Until it has settings of its own, the secondary style only differs from the primary in what it shows. */
+    private fun defaults(state: VpnState, stage: Stage) = when (stage) {
+        Stage.PRIMARY -> Look.default(state)
+        Stage.SECONDARY -> look(state).copy(
+            // Early versions had only its style to choose, and kept it with the primary style.
+            style = lookPrefs(state, Stage.PRIMARY).enum("afterwards", Look.default(state, stage).style),
+            showSeconds = 0,
         )
     }
 
     /** Writes the defaults of anything not chosen yet, so the settings screen shows them. */
-    fun seedLook(state: VpnState) = write(lookPrefs(state).edit(), look(state)).apply()
+    fun seedLook(state: VpnState, stage: Stage) = write(lookPrefs(state, stage).edit(), look(state, stage)).apply()
 
-    fun resetLook(state: VpnState) = write(lookPrefs(state).edit().clear(), Look.default(state)).apply()
+    fun resetLook(state: VpnState, stage: Stage) {
+        // How long the primary style lasts is set on the screen before, so it stays.
+        val look = Look.default(state, stage).copy(showSeconds = look(state, stage).showSeconds)
+        write(lookPrefs(state, stage).edit(), look).apply()
+    }
 
     private fun write(e: SharedPreferences.Editor, d: Look) = e
         .putString("style", d.style.name)
@@ -63,15 +77,17 @@ class Settings(context: Context) {
         .putInt("thickness", d.thickness)
         .putString("text", d.text)
         .putString("show_for", d.showSeconds.toString())
-        .putString("afterwards", d.afterwards.name)
 
     /** [listener] must be kept by the caller: SharedPreferences doesn't hold on to it. */
     fun listen(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
         prefs.registerOnSharedPreferenceChangeListener(listener)
-        VpnState.entries.forEach { lookPrefs(it).registerOnSharedPreferenceChangeListener(listener) }
+        for (state in VpnState.entries) {
+            for (stage in Stage.entries) lookPrefs(state, stage).registerOnSharedPreferenceChangeListener(listener)
+        }
     }
 
-    private fun lookPrefs(state: VpnState) = app.getSharedPreferences(lookFile(state), Context.MODE_PRIVATE)
+    private fun lookPrefs(state: VpnState, stage: Stage) =
+        app.getSharedPreferences(lookFile(state, stage), Context.MODE_PRIVATE)
 
     private inline fun <reified T : Enum<T>> SharedPreferences.enum(key: String, default: T): T {
         val raw = getString(key, null) ?: return default
@@ -82,6 +98,7 @@ class Settings(context: Context) {
         const val KEY_MONITORING = "monitoring"
         private const val KEY_SETUP_DONE = "setup_done"
 
-        fun lookFile(state: VpnState) = "look_" + state.name.lowercase()
+        fun lookFile(state: VpnState, stage: Stage) =
+            "look_" + state.name.lowercase() + if (stage == Stage.SECONDARY) "_secondary" else ""
     }
 }

@@ -29,7 +29,10 @@ enum class Motion {
     }
 }
 
-/** Everything about how one VPN state is shown. Each state has its own. */
+/** The primary style shows when the VPN changes. An optional secondary style replaces it once its time is up or it's closed. */
+enum class Stage { PRIMARY, SECONDARY }
+
+/** Everything about how one stage of one VPN state is shown. Each has its own. */
 data class Look(
     val style: Style,
     val color: Int,
@@ -47,18 +50,20 @@ data class Look(
     val thickness: Int = 10,
     /** Own wording for the label and full-screen message; empty for the standard one. */
     val text: String = "",
-    /** How long to show it after the VPN changes; 0 for all the time. */
+    /** How long the primary style lasts after the VPN changes; 0 for all the time. */
     val showSeconds: Int = 0,
-    /** What stays on screen once the time is up or the full-screen message is closed. */
-    val afterwards: Style = Style.NONE,
 ) {
+    /** Whether a primary style like this can end, and so have a secondary style. */
+    val ends get() = style == Style.FULLSCREEN || (style != Style.NONE && showSeconds > 0)
+
     companion object {
         const val GREEN = 0xFF00C853.toInt()
         const val RED = 0xFFFF1744.toInt()
 
-        fun default(state: VpnState) = when (state) {
-            VpnState.CONNECTED -> Look(Style.DOT, GREEN, opacityPercent = 80)
-            VpnState.DISCONNECTED -> Look(Style.DOT, RED, motion = Motion.FLASH, afterwards = Style.DOT)
+        fun default(state: VpnState, stage: Stage = Stage.PRIMARY) = when (state) {
+            VpnState.CONNECTED ->
+                Look(if (stage == Stage.PRIMARY) Style.DOT else Style.NONE, GREEN, opacityPercent = 80)
+            VpnState.DISCONNECTED -> Look(Style.DOT, RED, motion = Motion.FLASH)
         }
     }
 }
@@ -66,13 +71,13 @@ data class Look(
 /** What to draw now, and when to look again (null: not until something changes). */
 data class Plan(val look: Look?, val nextInMs: Long?)
 
-/** Decides what to show for a state that began [elapsedMs] ago. */
-fun Look.plan(elapsedMs: Long, closed: Boolean): Plan {
+/** Decides what to show for a state that began [elapsedMs] ago with this look as its primary style. */
+fun Look.plan(secondary: Look, elapsedMs: Long, closed: Boolean): Plan {
     if (style == Style.NONE) return Plan(null, null)
     val limitMs = showSeconds * 1000L
     val over = closed || (limitMs > 0 && elapsedMs >= limitMs)
     if (!over) return Plan(this, if (limitMs > 0) limitMs - elapsedMs else null)
     // A full-screen message can't follow itself: it would be impossible to close.
-    if (afterwards == Style.NONE || afterwards == Style.FULLSCREEN) return Plan(null, null)
-    return Plan(copy(style = afterwards), null)
+    if (secondary.style == Style.NONE || secondary.style == Style.FULLSCREEN) return Plan(null, null)
+    return Plan(secondary, null)
 }

@@ -2,39 +2,50 @@ package io.github.adamstottdev.vpnmonitor.display
 
 import io.github.adamstottdev.vpnmonitor.vpn.VpnState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LookTest {
     private val dot = Look(Style.DOT, Look.GREEN)
+    private val none = dot.copy(style = Style.NONE)
 
     @Test fun `stays all the time when there is no limit`() {
-        assertEquals(Plan(dot, null), dot.plan(elapsedMs = 86_400_000, closed = false))
+        assertEquals(Plan(dot, null), dot.plan(none, elapsedMs = 86_400_000, closed = false))
     }
 
     @Test fun `nothing is shown for the nothing style`() {
-        val look = dot.copy(style = Style.NONE, showSeconds = 5, afterwards = Style.DOT)
-        assertEquals(Plan(null, null), look.plan(0, closed = false))
+        assertEquals(Plan(null, null), none.copy(showSeconds = 5).plan(dot, 9_000, closed = false))
+    }
+
+    @Test fun `only a primary style that ends can have a secondary style`() {
+        assertFalse(dot.ends)
+        assertTrue(dot.copy(showSeconds = 5).ends)
+        assertTrue(dot.copy(style = Style.FULLSCREEN).ends)
+        assertFalse(none.copy(showSeconds = 5).ends)
     }
 
     @Test fun `a timed look goes away and asks to be checked when it ends`() {
         val look = dot.copy(showSeconds = 5)
-        assertEquals(Plan(look, 3_000), look.plan(2_000, closed = false))
-        assertEquals(Plan(null, null), look.plan(5_000, closed = false))
+        val secondary = none
+        assertEquals(Plan(look, 3_000), look.plan(secondary, 2_000, closed = false))
+        assertEquals(Plan(null, null), look.plan(secondary, 5_000, closed = false))
     }
 
-    @Test fun `full screen turns into what comes afterwards when its time is up or it is closed`() {
-        val look = dot.copy(style = Style.FULLSCREEN, showSeconds = 10, afterwards = Style.BORDER)
-        assertEquals(Style.FULLSCREEN, look.plan(9_999, closed = false).look?.style)
-        assertEquals(Style.BORDER, look.plan(10_000, closed = false).look?.style)
-        assertEquals(Style.BORDER, look.plan(100, closed = true).look?.style)
+    @Test fun `full screen turns into the secondary style when its time is up or it is closed`() {
+        val look = dot.copy(style = Style.FULLSCREEN, showSeconds = 10)
+        val secondary = Look(Style.BORDER, Look.RED, Motion.PULSE, opacityPercent = 40)
+        assertEquals(Style.FULLSCREEN, look.plan(secondary, 9_999, closed = false).look?.style)
+        assertEquals(secondary, look.plan(secondary, 10_000, closed = false).look)
+        assertEquals(secondary, look.plan(secondary, 100, closed = true).look)
     }
 
     @Test fun `full screen without a limit can always be closed`() {
-        val look = dot.copy(style = Style.FULLSCREEN, afterwards = Style.FULLSCREEN)
-        assertEquals(look, look.plan(3_600_000, closed = false).look)
-        assertNull(look.plan(100, closed = true).look)
+        val look = dot.copy(style = Style.FULLSCREEN)
+        val secondary = look
+        assertEquals(look, look.plan(secondary, 3_600_000, closed = false).look)
+        assertNull(look.plan(secondary, 100, closed = true).look)
     }
 
     @Test fun `flashing is on for the first half and off for the second`() {

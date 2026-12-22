@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What happens in one VPN state: its primary style, and an optional one that follows it. -->
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <Preference
+        app:key="primary"
+        app:title="Primary style"
+        app:iconSpaceReserved="false" />
+    <ListPreference
+        app:key="show_for"
+        app:entries="@array/show_for_names"
+        app:entryValues="@array/show_for_values"
+        app:title="Show it for"
+        app:useSimpleSummaryProvider="true"
+        app:iconSpaceReserved="false" />
+    <Preference
+        app:key="secondary"
+        app:title="Secondary style (optional)"
+        app:iconSpaceReserved="false" />
+    <Preference
+        app:key="try"
+        app:title="Try it"
+        app:summary="Shows it for real, with its timing"
+        app:iconSpaceReserved="false" />
+</PreferenceScreen>

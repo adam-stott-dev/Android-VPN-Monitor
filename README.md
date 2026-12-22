@@ -23,8 +23,9 @@ when a VPN is connected, flashing red when it isn't. You choose how each looks.
   VPN is on and a red border when it drops.
 - **Your look:** any colour, steady, flashing or pulsing, and the speed, opacity, shape, size,
   position, thickness and wording.
-- **Your timing:** show it all the time, or for a few seconds after a change and then switch to
-  something smaller.
+- **Primary and secondary styles:** show the primary style all the time, or for a few seconds after a
+  change. An optional secondary style can then take its place, with its own look, colour, opacity
+  and everything else.
 - **Live preview:** the real status changes on screen as you change its settings.
 - Works with a remote or by touch, and starts by itself when the device turns on.
 - Keeps itself up to date from this repository's releases, using
@@ -43,24 +44,19 @@ connections of its own, except to check for updates.
 ## Setting up
 
 1. Install the APK from the [latest release](../../releases/latest). It needs Android 8.0 or later.
-2. Open **VPN Monitor**. A setup guide has a button for each permission.
-3. Some TVs, including the NVIDIA SHIELD, have no settings screen for **Show over other apps**,
-   which the app can't work without. The guide says so and shows the command to run once from a
-   computer:
+2. Open **VPN Monitor**. A setup guide takes you through each permission, with a button that
+   opens the right screen.
 
-   ```
-   adb shell appops set io.github.adamstottdev.vpnmonitor SYSTEM_ALERT_WINDOW allow
-   ```
-
-The other permissions are optional, and can be allowed the same way:
+The guide needs nothing from a computer. A few TVs have no screen for **Display over other
+apps**, which the app can't work without. If yours is one, the guide says so, and you can turn
+it on once from a computer instead:
 
 ```
-adb shell dumpsys deviceidle whitelist +io.github.adamstottdev.vpnmonitor
-adb shell appops set io.github.adamstottdev.vpnmonitor REQUEST_INSTALL_PACKAGES allow
+adb shell appops set io.github.adamstottdev.vpnmonitor SYSTEM_ALERT_WINDOW allow
 ```
 
-If the switch for **Show over other apps** is greyed out (Android 13 and later), open the
-app's info screen, then its menu, and choose **Allow restricted settings**.
+If a switch is greyed out (Android 13 and later), open the app's info screen, then its menu,
+and choose **Allow restricted settings**.
 
 ## Good to know
 

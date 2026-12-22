@@ -43,6 +43,8 @@ object StatusDisplay {
 
     private var actual: Showing? = null
     private var preview: Showing? = null
+    /** Which stage a still preview shows. */
+    private var previewStage = Stage.PRIMARY
     /** True when the preview should play for real (timing and full screen) instead of holding still. */
     private var previewPlays = false
 
@@ -56,10 +58,13 @@ object StatusDisplay {
         app = context.applicationContext
         settings = Settings(app)
         settings.listen(onSettingChanged)
-        // Appear as soon as the permission is given, whether on the device or with adb.
+        // Appear as soon as the permission is given, without reopening the app.
         app.getSystemService(AppOpsManager::class.java)
             .startWatchingMode(AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW, app.packageName) { _, _ -> refreshSoon() }
     }
+
+    /** True if the user has allowed showing over other apps. */
+    fun canShow() = AndroidSettings.canDrawOverlays(app)
 
     /** Shows [state] from now on; null shows nothing (monitoring off, or the screen is off). */
     fun setActual(state: VpnState?) {
@@ -67,9 +72,10 @@ object StatusDisplay {
         refresh()
     }
 
-    /** Shows how [state] looks while the user edits it. Full screen waits for [playPreview]. */
-    fun startPreview(state: VpnState) {
+    /** Shows how [stage] of [state] looks while the user edits it. Full screen waits for [playPreview]. */
+    fun startPreview(state: VpnState, stage: Stage) {
         preview = Showing(state)
+        previewStage = stage
         previewPlays = false
         refresh()
     }
@@ -94,14 +100,14 @@ object StatusDisplay {
     private fun refresh() {
         handler.removeCallbacks(refresh)
         val now = preview ?: actual
-        if (now == null || !AndroidSettings.canDrawOverlays(app)) return remove()
+        if (now == null || !canShow()) return remove()
 
-        val look = settings.look(now.state)
         val editing = preview != null && !previewPlays
+        val look = settings.look(now.state, if (editing) previewStage else Stage.PRIMARY)
         val plan = when {
-            !editing -> look.plan(now.elapsed, now.closed)
-            look.style == Style.FULLSCREEN -> Plan(null, null)
-            else -> look.plan(elapsedMs = 0, closed = false).copy(nextInMs = null)
+            !editing -> look.plan(settings.look(now.state, Stage.SECONDARY), now.elapsed, now.closed)
+            look.style == Style.FULLSCREEN || look.style == Style.NONE -> Plan(null, null)
+            else -> Plan(look, null)
         }
         val current = plan.look ?: return remove()
         put(current, now)

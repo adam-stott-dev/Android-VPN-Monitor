@@ -176,23 +176,21 @@ object StatusDisplay {
             }
             if (size != null) {
                 gravity = gravityOf(look.position)
-                val margin = shortSide * look.marginPercent / 100
-                val (dx, dy) = if (settings.protectScreen) burnInShift(shortSide) else 0 to 0
-                // x and y push away from the edge; along a centred edge they just nudge.
-                x = (if (gravity and Gravity.HORIZONTAL_GRAVITY_MASK == Gravity.CENTER_HORIZONTAL) 0 else margin) + dx
-                y = (if (gravity and Gravity.VERTICAL_GRAVITY_MASK == Gravity.CENTER_VERTICAL) 0 else margin) + dy
+                // The same gap from both edges in a corner; a centred side stays centred.
+                val gap = shortSide * look.marginPercent / 100 + if (settings.protectScreen) burnInShift(shortSide) else 0
+                x = if (gravity and Gravity.HORIZONTAL_GRAVITY_MASK == Gravity.CENTER_HORIZONTAL) 0 else gap
+                y = if (gravity and Gravity.VERTICAL_GRAVITY_MASK == Gravity.CENTER_VERTICAL) 0 else gap
             }
         }
     }
 
-    /** Moves the status by a few pixels each minute so it doesn't mark OLED screens. */
-    private fun burnInShift(shortSide: Int): Pair<Int, Int> {
+    /** Moves the status in and out by a few pixels each minute so it doesn't mark OLED screens. */
+    private fun burnInShift(shortSide: Int): Int {
         val step = shortSide / 180
         return when ((SystemClock.elapsedRealtime() / SHIFT_EVERY_MS) % 4) {
-            0L -> 0 to 0
-            1L -> step to 0
-            2L -> step to step
-            else -> 0 to step
+            0L -> 0
+            2L -> step * 2
+            else -> step
         }
     }
 

@@ -22,8 +22,6 @@
     <string name="color_hue">Colour</string>
     <string name="color_strength">Strength</string>
     <string name="color_brightness">Brightness</string>
-    <string name="color_opacity">Opacity</string>
-    <string name="color_summary">%1$s, %2$d%% opacity</string>
     <string name="color_use">Use these sliders</string>
 
     <string name="allowed">Allowed</string>

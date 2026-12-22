@@ -33,9 +33,9 @@
             app:iconSpaceReserved="false" />
         <SeekBarPreference
             app:key="opacity"
-            app:min="10"
+            app:min="1"
             android:max="100"
-            app:seekBarIncrement="5"
+            app:seekBarIncrement="1"
             app:showSeekBarValue="true"
             app:updatesContinuously="true"
             app:title="Opacity"

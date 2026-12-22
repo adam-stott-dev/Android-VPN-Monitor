@@ -34,7 +34,7 @@ class Settings(context: Context) {
             color = p.getInt("color", d.color),
             motion = p.enum("motion", d.motion),
             cycleMs = (p.getString("cycle", null)?.toLongOrNull() ?: d.cycleMs).coerceAtLeast(500),
-            opacityPercent = p.getInt("opacity", d.opacityPercent).coerceIn(10, 100),
+            opacityPercent = p.getInt("opacity", d.opacityPercent).coerceIn(1, 100),
             shape = p.enum("shape", d.shape),
             position = p.enum("position", d.position),
             size = p.getInt("size", d.size).coerceIn(5, 150),

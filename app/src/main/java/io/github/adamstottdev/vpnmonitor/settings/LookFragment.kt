@@ -6,7 +6,6 @@ import androidx.preference.EditTextPreference
 import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
-import androidx.preference.SeekBarPreference
 import io.github.adamstottdev.vpnmonitor.R
 import io.github.adamstottdev.vpnmonitor.display.Motion
 import io.github.adamstottdev.vpnmonitor.display.Stage
@@ -82,11 +81,6 @@ class LookFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedPrefe
     override fun onSharedPreferenceChanged(prefs: SharedPreferences?, key: String?) {
         // Back to a still preview if "Try it" was playing.
         StatusDisplay.startPreview(state, stage)
-        // The colour picker can change the opacity too, and the two rows show both.
-        if (key == "opacity") {
-            findPreference<SeekBarPreference>("opacity")?.let { it.value = prefs?.getInt("opacity", it.value) ?: it.value }
-            findPreference<ColorPreference>("color")?.refresh()
-        }
         showRelevant()
     }
 

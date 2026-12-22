@@ -10,7 +10,7 @@
         app:key="show_for"
         app:entries="@array/show_for_names"
         app:entryValues="@array/show_for_values"
-        app:title="Show it for"
+        app:title="Switch to secondary style after"
         app:useSimpleSummaryProvider="true"
         app:iconSpaceReserved="false" />
     <Preference

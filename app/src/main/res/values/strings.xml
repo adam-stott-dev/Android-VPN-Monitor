@@ -17,7 +17,7 @@
     <string name="secondary_connected">Secondary style when the VPN is connected</string>
     <string name="secondary_disconnected">Secondary style when the VPN is not connected</string>
     <string name="secondary_off">Off. Nothing shows once the primary style ends.</string>
-    <string name="secondary_unused">Not used while the primary style shows all the time. Choose a time limit above to use it.</string>
+    <string name="secondary_unused">Not used while the switch above is set to Never. Choose a time to use it.</string>
     <string name="color_mix">Or mix your own</string>
     <string name="color_hue">Colour</string>
     <string name="color_strength">Strength</string>

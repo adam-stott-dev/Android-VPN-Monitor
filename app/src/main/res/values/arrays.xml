@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="style_names">
+        <item>Nothing</item>
+        <item>Dot</item>
+        <item>Label with words</item>
+        <item>Border around the screen</item>
+        <item>Full-screen message</item>
+    </string-array>
+    <string-array name="style_values">
+        <item>NONE</item>
+        <item>DOT</item>
+        <item>LABEL</item>
+        <item>BORDER</item>
+        <item>FULLSCREEN</item>
+    </string-array>
+    <string-array name="afterwards_names">
+        <item>Nothing</item>
+        <item>Dot</item>
+        <item>Label with words</item>
+        <item>Border around the screen</item>
+    </string-array>
+    <string-array name="afterwards_values">
+        <item>NONE</item>
+        <item>DOT</item>
+        <item>LABEL</item>
+        <item>BORDER</item>
+    </string-array>
+    <string-array name="motion_names">
+        <item>Steady</item>
+        <item>Flashing</item>
+        <item>Pulsing</item>
+    </string-array>
+    <string-array name="motion_values">
+        <item>STEADY</item>
+        <item>FLASH</item>
+        <item>PULSE</item>
+    </string-array>
+    <!-- Never faster than two flashes a second: faster flashing can trigger seizures. -->
+    <string-array name="cycle_names">
+        <item>Very slow</item>
+        <item>Slow</item>
+        <item>Normal</item>
+        <item>Fast</item>
+    </string-array>
+    <string-array name="cycle_values">
+        <item>4000</item>
+        <item>2000</item>
+        <item>1000</item>
+        <item>500</item>
+    </string-array>
+    <string-array name="shape_names">
+        <item>Circle</item>
+        <item>Ring</item>
+        <item>Square</item>
+    </string-array>
+    <string-array name="shape_values">
+        <item>CIRCLE</item>
+        <item>RING</item>
+        <item>SQUARE</item>
+    </string-array>
+    <string-array name="position_names">
+        <item>Top left</item>
+        <item>Top centre</item>
+        <item>Top right</item>
+        <item>Left</item>
+        <item>Right</item>
+        <item>Bottom left</item>
+        <item>Bottom centre</item>
+        <item>Bottom right</item>
+    </string-array>
+    <string-array name="position_values">
+        <item>TOP_LEFT</item>
+        <item>TOP</item>
+        <item>TOP_RIGHT</item>
+        <item>LEFT</item>
+        <item>RIGHT</item>
+        <item>BOTTOM_LEFT</item>
+        <item>BOTTOM</item>
+        <item>BOTTOM_RIGHT</item>
+    </string-array>
+    <string-array name="show_for_names">
+        <item>All the time</item>
+        <item>3 seconds</item>
+        <item>5 seconds</item>
+        <item>10 seconds</item>
+        <item>30 seconds</item>
+        <item>1 minute</item>
+        <item>5 minutes</item>
+    </string-array>
+    <string-array name="show_for_values">
+        <item>0</item>
+        <item>3</item>
+        <item>5</item>
+        <item>10</item>
+        <item>30</item>
+        <item>60</item>
+        <item>300</item>
+    </string-array>
+    <string-array name="drop_delay_names">
+        <item>Straight away</item>
+        <item>After 2 seconds</item>
+        <item>After 5 seconds</item>
+        <item>After 10 seconds</item>
+        <item>After 30 seconds</item>
+    </string-array>
+    <string-array name="drop_delay_values">
+        <item>0</item>
+        <item>2</item>
+        <item>5</item>
+        <item>10</item>
+        <item>30</item>
+    </string-array>
+    <string-array name="color_names">
+        <item>Green</item>
+        <item>Lime</item>
+        <item>Yellow</item>
+        <item>Orange</item>
+        <item>Red</item>
+        <item>Pink</item>
+        <item>Purple</item>
+        <item>Blue</item>
+        <item>Light blue</item>
+        <item>Teal</item>
+        <item>White</item>
+        <item>Grey</item>
+    </string-array>
+    <array name="color_values">
+        <item>#FF00C853</item>
+        <item>#FFAEEA00</item>
+        <item>#FFFFD600</item>
+        <item>#FFFF6D00</item>
+        <item>#FFFF1744</item>
+        <item>#FFFF4081</item>
+        <item>#FFAA00FF</item>
+        <item>#FF2979FF</item>
+        <item>#FF00B0FF</item>
+        <item>#FF1DE9B6</item>
+        <item>#FFFFFFFF</item>
+        <item>#FF9E9E9E</item>
+    </array>
+    <string-array name="update_check_names">
+        <item>Every hour</item>
+        <item>Every 6 hours</item>
+        <item>Every day</item>
+        <item>Every week</item>
+        <item>Never (check by hand)</item>
+    </string-array>
+    <string-array name="update_check_values">
+        <item>1</item>
+        <item>6</item>
+        <item>24</item>
+        <item>168</item>
+        <item>0</item>
+    </string-array>
+    <string-array name="update_remind_names">
+        <item>Every day</item>
+        <item>Every 3 days</item>
+        <item>Every week</item>
+        <item>Only when I open the app</item>
+    </string-array>
+    <string-array name="update_remind_values">
+        <item>24</item>
+        <item>72</item>
+        <item>168</item>
+        <item>0</item>
+    </string-array>
+</resources>

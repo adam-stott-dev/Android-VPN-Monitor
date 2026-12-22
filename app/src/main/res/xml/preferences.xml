@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory
+        app:key="problem_category"
+        app:title="Problem"
+        app:isPreferenceVisible="false"
+        app:iconSpaceReserved="false">
+        <Preference
+            app:key="problem"
+            app:title="Nothing can show on screen yet"
+            app:summary="Select to allow VPN Monitor to show over other apps"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:title="VPN"
+        app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat
+            app:key="monitoring"
+            app:defaultValue="true"
+            app:title="Watch the VPN"
+            app:iconSpaceReserved="false" />
+        <Preference
+            app:key="look_connected"
+            app:title="@string/look_connected"
+            app:iconSpaceReserved="false" />
+        <Preference
+            app:key="look_disconnected"
+            app:title="@string/look_disconnected"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:title="Settings"
+        app:iconSpaceReserved="false">
+        <ListPreference
+            app:key="drop_delay"
+            app:defaultValue="2"
+            app:entries="@array/drop_delay_names"
+            app:entryValues="@array/drop_delay_values"
+            app:title="Show that the VPN dropped"
+            app:summary="%s. A short wait ignores the gap when a VPN changes server."
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="protect_screen"
+            app:defaultValue="true"
+            app:title="Protect the screen from burn-in"
+            app:summary="Moves the dot or label by a few pixels every minute"
+            app:iconSpaceReserved="false" />
+        <PreferenceScreen
+            app:key="screen_check"
+            app:title="Setup and permissions"
+            app:iconSpaceReserved="false">
+            <Preference
+                app:key="setup_guide"
+                app:title="Setup guide"
+                app:summary="Go through the permissions again"
+                app:iconSpaceReserved="false" />
+            <Preference
+                app:key="status_overlay"
+                app:title="Show over other apps"
+                app:selectable="false"
+                app:iconSpaceReserved="false" />
+            <Preference
+                app:key="status_battery"
+                app:title="Keep running in the background"
+                app:selectable="false"
+                app:iconSpaceReserved="false" />
+        </PreferenceScreen>
+
+        <PreferenceScreen
+            app:key="screen_updates"
+            app:title="Updates"
+            app:summary="Check for a new version"
+            app:iconSpaceReserved="false">
+            <ListPreference
+                app:key="updates_check_every"
+                app:defaultValue="24"
+                app:entries="@array/update_check_names"
+                app:entryValues="@array/update_check_values"
+                app:title="Check for updates"
+                app:persistent="false"
+                app:useSimpleSummaryProvider="true"
+                app:iconSpaceReserved="false" />
+            <ListPreference
+                app:key="updates_remind"
+                app:defaultValue="24"
+                app:entries="@array/update_remind_names"
+                app:entryValues="@array/update_remind_values"
+                app:title="Remind me about a new version"
+                app:persistent="false"
+                app:useSimpleSummaryProvider="true"
+                app:iconSpaceReserved="false" />
+            <Preference
+                app:key="updates_check"
+                app:title="Check for updates now"
+                app:iconSpaceReserved="false" />
+            <Preference
+                app:key="updates_permission"
+                app:title="Allow installing updates"
+                app:iconSpaceReserved="false" />
+        </PreferenceScreen>
+
+        <Preference
+            app:key="version"
+            app:title="Version"
+            app:selectable="false"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+</PreferenceScreen>

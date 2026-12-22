@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One screen for both VPN states. Its defaults come from Look.default, written by Settings.seedLook. -->
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory
+        app:title="Look"
+        app:iconSpaceReserved="false">
+        <ListPreference
+            app:key="style"
+            app:entries="@array/style_names"
+            app:entryValues="@array/style_values"
+            app:title="Show"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <io.github.adamstottdev.vpnmonitor.settings.ColorPreference
+            app:key="color"
+            app:title="Colour"
+            app:iconSpaceReserved="false" />
+        <ListPreference
+            app:key="motion"
+            app:entries="@array/motion_names"
+            app:entryValues="@array/motion_values"
+            app:title="Movement"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <ListPreference
+            app:key="cycle"
+            app:entries="@array/cycle_names"
+            app:entryValues="@array/cycle_values"
+            app:title="Speed"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <SeekBarPreference
+            app:key="opacity"
+            app:min="10"
+            android:max="100"
+            app:seekBarIncrement="5"
+            app:showSeekBarValue="true"
+            app:updatesContinuously="true"
+            app:title="Opacity"
+            app:summary="100 is solid. Android 12 and later limit it to 80, except full screen."
+            app:iconSpaceReserved="false" />
+        <ListPreference
+            app:key="shape"
+            app:entries="@array/shape_names"
+            app:entryValues="@array/shape_values"
+            app:title="Shape"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <ListPreference
+            app:key="position"
+            app:entries="@array/position_names"
+            app:entryValues="@array/position_values"
+            app:title="Position"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <SeekBarPreference
+            app:key="size"
+            app:min="5"
+            android:max="150"
+            app:seekBarIncrement="5"
+            app:showSeekBarValue="true"
+            app:updatesContinuously="true"
+            app:title="Size"
+            app:iconSpaceReserved="false" />
+        <SeekBarPreference
+            app:key="margin"
+            app:min="0"
+            android:max="20"
+            app:seekBarIncrement="1"
+            app:showSeekBarValue="true"
+            app:updatesContinuously="true"
+            app:title="Distance from the edge"
+            app:iconSpaceReserved="false" />
+        <SeekBarPreference
+            app:key="thickness"
+            app:min="2"
+            android:max="100"
+            app:seekBarIncrement="2"
+            app:showSeekBarValue="true"
+            app:updatesContinuously="true"
+            app:title="Border thickness"
+            app:iconSpaceReserved="false" />
+        <EditTextPreference
+            app:key="text"
+            app:title="Words"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:key="time_category"
+        app:title="How long"
+        app:iconSpaceReserved="false">
+        <ListPreference
+            app:key="show_for"
+            app:entries="@array/show_for_names"
+            app:entryValues="@array/show_for_values"
+            app:title="Show for"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <ListPreference
+            app:key="afterwards"
+            app:entries="@array/afterwards_names"
+            app:entryValues="@array/afterwards_values"
+            app:title="Then show"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <Preference
+        app:key="try"
+        app:title="Try it"
+        app:iconSpaceReserved="false" />
+    <Preference
+        app:key="reset"
+        app:title="Back to the defaults"
+        app:iconSpaceReserved="false" />
+</PreferenceScreen>

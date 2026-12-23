@@ -44,7 +44,7 @@ class SetupActivity : AppCompatActivity() {
         val open: (() -> Unit)?,
     )
 
-    /** True when a style was just limited to some apps: only that step shows. */
+    /** True when opened to limit a style to some apps: only that step shows. */
     private val onlyApps by lazy { intent.getBooleanExtra(EXTRA_ONLY_APPS, false) }
 
     /** The permissions this device needs and has a screen for, in order. */
@@ -276,13 +276,17 @@ class SetupActivity : AppCompatActivity() {
         ),
     )
 
-    private fun apps() = Permission(
-        title = R.string.setup_apps_title,
-        body = R.string.setup_apps_body,
-        optional = true,
-        granted = { AppWatcher.isAllowed(this) },
-        open = opener(Intent(AndroidSettings.ACTION_ACCESSIBILITY_SETTINGS)),
-    )
+    private fun apps(): Permission {
+        val direct = opener(Intent(AndroidSettings.ACTION_ACCESSIBILITY_SETTINGS))
+        return Permission(
+            title = R.string.setup_apps_title,
+            body = if (direct != null) R.string.setup_apps_body else R.string.setup_apps_body_menu,
+            optional = true,
+            granted = { AppWatcher.isAllowed(this) },
+            // Some TVs, such as the SHIELD, have the screen but only let their own menu open it.
+            open = direct ?: opener(Intent(AndroidSettings.ACTION_SETTINGS)),
+        )
+    }
 
     private fun updates() = Permission(
         title = R.string.setup_updates_title,
@@ -329,8 +333,7 @@ class SetupActivity : AppCompatActivity() {
         }
 
         /** Opens just the step that lets styles show only in some apps. */
-        fun startForApps(context: Context) {
-            context.startActivity(Intent(context, SetupActivity::class.java).putExtra(EXTRA_ONLY_APPS, true))
-        }
+        fun forApps(context: Context) =
+            Intent(context, SetupActivity::class.java).putExtra(EXTRA_ONLY_APPS, true)
     }
 }

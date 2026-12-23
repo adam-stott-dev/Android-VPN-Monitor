@@ -2,6 +2,7 @@ package io.github.adamstottdev.vpnmonitor.settings
 
 import android.content.SharedPreferences
 import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.preference.EditTextPreference
 import androidx.preference.ListPreference
 import androidx.preference.MultiSelectListPreference
@@ -26,6 +27,11 @@ class LookFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedPrefe
 
     /** Every app to choose from, once they have loaded. */
     private var apps: List<InstalledApp>? = null
+
+    /** Asks to see which app is open, then carries on to the list of apps unless that was skipped. */
+    private val askThenChooseApps = registerForActivityResult(StartActivityForResult()) {
+        if (AppWatcher.isAllowed(requireContext())) findPreference<Preference>("apps")?.let(::onDisplayPreferenceDialog)
+    }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         Settings(requireContext()).seedLook(state, slot)
@@ -68,7 +74,7 @@ class LookFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedPrefe
             }
         }
         fillApps()
-        onClick("apps_permission") { SetupActivity.startForApps(requireContext()) }
+        onClick("apps_permission") { startActivity(SetupActivity.forApps(requireContext())) }
         onClick("try") { StatusDisplay.playPreview(state) }
         onClick("reset") {
             Settings(requireContext()).resetLook(state, slot)
@@ -96,7 +102,6 @@ class LookFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedPrefe
         // Back to a still preview if "Try it" was playing.
         StatusDisplay.startPreview(state, slot)
         showRelevant()
-        if (key == "apps" && needsAppsPermission()) SetupActivity.startForApps(requireContext())
     }
 
     private fun needsAppsPermission() =
@@ -159,8 +164,12 @@ class LookFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedPrefe
     }
 
     override fun onDisplayPreferenceDialog(preference: Preference) {
-        if (preference is ColorPreference) preference.showDialog(requireContext())
-        else super.onDisplayPreferenceDialog(preference)
+        when {
+            preference is ColorPreference -> preference.showDialog(requireContext())
+            preference.key == "apps" && !AppWatcher.isAllowed(requireContext()) ->
+                askThenChooseApps.launch(SetupActivity.forApps(requireContext()))
+            else -> super.onDisplayPreferenceDialog(preference)
+        }
     }
 
     companion object {

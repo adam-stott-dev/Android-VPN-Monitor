@@ -78,4 +78,10 @@ class LookTest {
             }
         }
     }
+
+    @Test fun `starts exactly at the distance set and only drifts a few pixels from it`() {
+        assertEquals(0, burnInShift(0, 1080))
+        assertEquals(0, burnInShift(SHIFT_EVERY_MS - 1, 1080))
+        assertEquals(listOf(0, 2, 4, 2, 0), (0L..4L).map { burnInShift(it * SHIFT_EVERY_MS, 1080) })
+    }
 }

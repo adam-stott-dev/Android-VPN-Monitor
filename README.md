@@ -5,6 +5,7 @@
 # VPN Monitor
 
 [Download](https://github.com/adam-stott-dev/Android-VPN-Monitor/releases/latest) ·
+[Website](https://adam-stott-dev.github.io/Android-VPN-Monitor/) ·
 [Screenshots](#screenshots) ·
 [Setting up](#setting-up) ·
 [Good to know](#good-to-know)
@@ -102,6 +103,11 @@ updates to work.
 
 Pull requests run the same tests and build, and keep the APK as a download on the workflow run.
 To publish again without a merge, run the Android workflow by hand on `main`.
+
+## Website
+
+The [website](https://adam-stott-dev.github.io/Android-VPN-Monitor/) is `docs/index.html`, served by GitHub
+Pages from the `docs` folder on `main`. Its download button finds the newest release by itself.
 
 ## Licence
 

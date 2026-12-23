@@ -1,37 +1,50 @@
-<p align="center">
-  <img src="docs/images/logo.svg" width="128" alt="">
-</p>
+<div align="center">
 
-<h1 align="center">VPN Monitor</h1>
+<img src="docs/brand/logo.svg" width="112" alt="VPN Monitor logo">
 
-<p align="center">See at a glance whether your VPN is connected, on Android TV and Android phones.</p>
+# VPN Monitor
 
-A small background app that shows the VPN's status on top of whatever is on screen: green
-when a VPN is connected, flashing red when it isn't. You choose how each looks.
+**See at a glance whether your VPN is connected, on Android TV and Android phones.**
 
-![The full-screen message shown when the VPN isn't connected](docs/images/screenshots/full-screen.png)
+[Download](https://github.com/adam-stott-dev/Android-VPN-Monitor/releases/latest) ·
+[Screenshots](#screenshots) ·
+[Setting up](#setting-up) ·
+[Good to know](#good-to-know)
 
-| | |
-| --- | --- |
-| ![A red border around the screen while its settings are open](docs/images/screenshots/border.png) | ![A label saying VPN connected over the home screen](docs/images/screenshots/label.png) |
-| Border, previewed live while you change it | Label, over another app |
-| ![Choosing a colour from swatches or sliders](docs/images/screenshots/colour.png) | |
-| Any colour, with a remote or by touch | |
+<img src="docs/screenshots/border-and-label.png" width="860" alt="A film playing on the TV with a red border around the screen and a label in the corner saying VPN not connected.">
+
+</div>
+
+A small background app that shows the VPN's status on top of whatever is on screen. Out of the
+box that's a green dot when a VPN is connected and a flashing red one when it isn't. You choose
+how each looks.
+
+## Features
 
 - **Four styles:** a dot, a label with words, a border around the screen, or a full-screen message.
-- **Set separately** for connected and not connected, so you can have nothing at all while the
-  VPN is on and a red border when it drops.
-- **Your look:** any colour, steady, flashing or pulsing, and the speed, opacity, shape, size,
-  position, thickness and wording.
-- **Primary and secondary styles:** show the primary style all the time, or for a few seconds after a
-  change. An optional secondary style can then take its place, with its own look, colour, opacity
-  and everything else.
-- **Two at once:** either style can also show a second one with settings of its own, such as a border
-  with a label in the corner.
+- **Two at once:** show a second style at the same time, such as a border with a label in the corner.
+- **Primary and secondary:** start with something bold when the VPN changes, then switch to something
+  smaller after a few seconds.
+- **Your look:** any colour and opacity; steady, flashing or pulsing; and the speed, shape, size,
+  position, distance from the edge, border thickness and wording.
+- **Set separately** for connected and not connected, so you can have nothing at all while the VPN
+  is on and a red border when it drops.
 - **Live preview:** the real status changes on screen as you change its settings.
-- Works with a remote or by touch, and starts by itself when the device turns on.
-- Keeps itself up to date from this repository's releases, using
+- **Remote or touch:** every setting works with a TV remote, and it starts by itself with the device.
+- **Updates itself** from this repository's releases, using
   [android-app-auto-update](https://github.com/adam-stott-dev/android-app-auto-update).
+
+## Screenshots
+
+| | |
+|---|---|
+| ![A green label in the corner of a film saying VPN connected](docs/screenshots/label.png)<br>**Label:** a few words in the corner, over any app. | ![A red full-screen message saying VPN not connected](docs/screenshots/full-screen.png)<br>**Full screen:** hard to miss. Close it with OK, Back or a tap. |
+| ![The menu for when the VPN is not connected](docs/screenshots/status-menu.png)<br>**Primary and secondary:** what shows first, and what it switches to. | ![The settings for one style](docs/screenshots/style.png)<br>**Every detail:** changes show on screen straight away. |
+| ![Choosing a colour from swatches or sliders](docs/screenshots/colour.png)<br>**Any colour:** pick one or mix your own. | ![A step of the setup guide](docs/screenshots/setup.png)<br>**Setup guide:** opens the right screen for each permission. |
+
+<p align="center"><img src="docs/screenshots/phone.png" width="260" alt="The settings on a phone"><br><b>On a phone</b></p>
+
+The screenshots are rendered from the app's own code, and the film is drawn artwork.
 
 ## What it checks
 
@@ -45,7 +58,8 @@ connections of its own, except to check for updates.
 
 ## Setting up
 
-1. Install the APK from the [latest release](../../releases/latest). It needs Android 8.0 or later.
+1. Install the APK from the [latest release](https://github.com/adam-stott-dev/Android-VPN-Monitor/releases/latest).
+   It needs Android 8.0 or later.
 2. Open **VPN Monitor**. A setup guide takes you through each permission, with a button that
    opens the right screen.
 
@@ -70,6 +84,17 @@ and choose **Allow restricted settings**.
   dark, because fast flashing can trigger seizures.
 - The full-screen message closes with OK, Back or a tap. The other styles never take the
   remote or touches.
+
+## Building it yourself
+
+You need JDK 17 and the Android SDK.
+
+```
+./gradlew testDebugUnitTest assembleRelease
+```
+
+The APK is in `app/build/outputs/apk/release/`, signed with your own debug key. An APK signed with
+a different key can't install over it, so uninstall it before switching to a release from here.
 
 ## Releases
 

@@ -29,7 +29,7 @@ import kotlin.math.roundToInt
 class StatusView(context: Context, private val onClose: () -> Unit) : View(context) {
     private var look = Look.default(VpnState.CONNECTED)
     private var state = VpnState.CONNECTED
-    private var startedAt = SystemClock.uptimeMillis()
+    private var since = 0L
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
@@ -48,24 +48,22 @@ class StatusView(context: Context, private val onClose: () -> Unit) : View(conte
         isFocusableInTouchMode = true
     }
 
-    fun show(look: Look, state: VpnState) {
-        if (look == this.look && state == this.state) return
-        if (look.motion != this.look.motion || look.cycleMs != this.look.cycleMs || state != this.state) {
-            startedAt = SystemClock.uptimeMillis()
-        }
+    /** Flashes and pulses count from [since], so that two of these keep in step. */
+    fun show(look: Look, state: VpnState, since: Long) {
+        if (look == this.look && state == this.state && since == this.since) return
         this.look = look
         this.state = state
+        this.since = since
         contentDescription = message
         invalidate()
     }
 
-    /** The window size this look needs, or null for the whole screen. */
-    fun windowSize(look: Look, state: VpnState, shortSide: Int): Pair<Int, Int>? {
+    /** The window size the look needs, or null for the whole screen. */
+    fun windowSize(shortSide: Int): Pair<Int, Int>? {
         val h = max(6, (shortSide * look.size / 1000f).roundToInt())
         return when (look.style) {
             Style.DOT -> h to h
             Style.LABEL -> {
-                show(look, state)
                 val height = (h * LABEL_SCALE).roundToInt()
                 text.textSize = height * 0.5f
                 (height * 1.55f + text.measureText(message)).roundToInt() to height
@@ -80,7 +78,7 @@ class StatusView(context: Context, private val onClose: () -> Unit) : View(conte
     }
 
     override fun onDraw(canvas: Canvas) {
-        val elapsed = SystemClock.uptimeMillis() - startedAt
+        val elapsed = SystemClock.elapsedRealtime() - since
         val level = look.motion.level(elapsed, look.cycleMs)
         val opacity = look.opacityPercent / 100f
         when (look.style) {

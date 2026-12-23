@@ -46,57 +46,6 @@
             android:maxWidth="720dp"
             android:textSize="18sp" />
 
-        <!-- Shown when the TV has no settings screen for a permission -->
-        <LinearLayout
-            android:id="@+id/adb_panel"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:background="@drawable/setup_panel"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="16dp"
-            android:visibility="gone">
-
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/adb_intro"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:lineSpacingMultiplier="1.2"
-                    android:maxWidth="600dp"
-                    android:textColor="#FFFFFF"
-                    android:textSize="15sp" />
-
-                <TextView
-                    android:id="@+id/adb_command"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:background="#000000"
-                    android:fontFamily="monospace"
-                    android:lineSpacingMultiplier="1.2"
-                    android:maxWidth="600dp"
-                    android:padding="10dp"
-                    android:textColor="#A5D6A7"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:maxWidth="600dp"
-                    android:text="@string/setup_adb_help"
-                    android:textColor="#AAAAAA"
-                    android:textSize="13sp" />
-            </LinearLayout>
-        </LinearLayout>
-
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

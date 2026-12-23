@@ -4,10 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.preference.PreferenceManager
 import io.github.adamstottdev.vpnmonitor.display.Look
-import io.github.adamstottdev.vpnmonitor.display.Motion
-import io.github.adamstottdev.vpnmonitor.display.Position
-import io.github.adamstottdev.vpnmonitor.display.Shape
-import io.github.adamstottdev.vpnmonitor.display.Style
+import io.github.adamstottdev.vpnmonitor.display.Slot
 import io.github.adamstottdev.vpnmonitor.vpn.VpnState
 
 /** Typed access to everything the user can change on the settings screens. */
@@ -24,31 +21,35 @@ class Settings(context: Context) {
         get() = prefs.getBoolean(KEY_SETUP_DONE, false)
         set(value) = prefs.edit().putBoolean(KEY_SETUP_DONE, value).apply()
 
-    /** How [state] is shown. Each state keeps the same keys in a file of its own. */
-    fun look(state: VpnState): Look {
-        val p = lookPrefs(state)
-        val d = Look.default(state)
+    /** How [state] is shown. Each slot of each state keeps the same keys in a file of its own. */
+    fun look(state: VpnState, slot: Slot = Slot.PRIMARY): Look {
+        val p = lookPrefs(state, slot)
+        val d = Look.default(state, slot)
         return Look(
             style = p.enum("style", d.style),
             color = p.getInt("color", d.color),
             motion = p.enum("motion", d.motion),
             cycleMs = (p.getString("cycle", null)?.toLongOrNull() ?: d.cycleMs).coerceAtLeast(500),
-            opacityPercent = p.getInt("opacity", d.opacityPercent).coerceIn(10, 100),
+            opacityPercent = p.getInt("opacity", d.opacityPercent).coerceIn(1, 100),
             shape = p.enum("shape", d.shape),
             position = p.enum("position", d.position),
             size = p.getInt("size", d.size).coerceIn(5, 150),
-            marginPercent = p.getInt("margin", d.marginPercent).coerceIn(0, 20),
+            gap = p.getInt("gap", d.gap).coerceIn(0, 50),
             thickness = p.getInt("thickness", d.thickness).coerceIn(2, 100),
             text = p.getString("text", null)?.trim() ?: d.text,
             showSeconds = p.getString("show_for", null)?.toIntOrNull() ?: d.showSeconds,
-            afterwards = p.enum("afterwards", d.afterwards),
         )
     }
 
     /** Writes the defaults of anything not chosen yet, so the settings screen shows them. */
-    fun seedLook(state: VpnState) = write(lookPrefs(state).edit(), look(state)).apply()
+    fun seedLook(state: VpnState, slot: Slot) = write(lookPrefs(state, slot).edit(), look(state, slot)).apply()
 
-    fun resetLook(state: VpnState) = write(lookPrefs(state).edit().clear(), Look.default(state)).apply()
+    fun resetLook(state: VpnState, slot: Slot) {
+        // How long the primary style lasts is set on the screen before, so it stays.
+        val look = Look.default(state, slot).copy(showSeconds = look(state, slot).showSeconds)
+        write(lookPrefs(state, slot).edit(), look).apply()
+        slot.extra?.let { resetLook(state, it) }
+    }
 
     private fun write(e: SharedPreferences.Editor, d: Look) = e
         .putString("style", d.style.name)
@@ -59,19 +60,21 @@ class Settings(context: Context) {
         .putString("shape", d.shape.name)
         .putString("position", d.position.name)
         .putInt("size", d.size)
-        .putInt("margin", d.marginPercent)
+        .putInt("gap", d.gap)
         .putInt("thickness", d.thickness)
         .putString("text", d.text)
         .putString("show_for", d.showSeconds.toString())
-        .putString("afterwards", d.afterwards.name)
 
     /** [listener] must be kept by the caller: SharedPreferences doesn't hold on to it. */
     fun listen(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
         prefs.registerOnSharedPreferenceChangeListener(listener)
-        VpnState.entries.forEach { lookPrefs(it).registerOnSharedPreferenceChangeListener(listener) }
+        for (state in VpnState.entries) {
+            for (slot in Slot.entries) lookPrefs(state, slot).registerOnSharedPreferenceChangeListener(listener)
+        }
     }
 
-    private fun lookPrefs(state: VpnState) = app.getSharedPreferences(lookFile(state), Context.MODE_PRIVATE)
+    private fun lookPrefs(state: VpnState, slot: Slot) =
+        app.getSharedPreferences(lookFile(state, slot), Context.MODE_PRIVATE)
 
     private inline fun <reified T : Enum<T>> SharedPreferences.enum(key: String, default: T): T {
         val raw = getString(key, null) ?: return default
@@ -82,6 +85,7 @@ class Settings(context: Context) {
         const val KEY_MONITORING = "monitoring"
         private const val KEY_SETUP_DONE = "setup_done"
 
-        fun lookFile(state: VpnState) = "look_" + state.name.lowercase()
+        fun lookFile(state: VpnState, slot: Slot) =
+            "look_" + state.name.lowercase() + if (slot == Slot.PRIMARY) "" else "_" + slot.name.lowercase()
     }
 }

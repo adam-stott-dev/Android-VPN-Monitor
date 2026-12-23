@@ -14,13 +14,13 @@
         <item>BORDER</item>
         <item>FULLSCREEN</item>
     </string-array>
-    <string-array name="afterwards_names">
-        <item>Nothing</item>
+    <string-array name="secondary_names">
+        <item>Off</item>
         <item>Dot</item>
         <item>Label with words</item>
         <item>Border around the screen</item>
     </string-array>
-    <string-array name="afterwards_values">
+    <string-array name="secondary_values">
         <item>NONE</item>
         <item>DOT</item>
         <item>LABEL</item>
@@ -80,7 +80,7 @@
         <item>BOTTOM_RIGHT</item>
     </string-array>
     <string-array name="show_for_names">
-        <item>All the time</item>
+        <item>Never</item>
         <item>3 seconds</item>
         <item>5 seconds</item>
         <item>10 seconds</item>

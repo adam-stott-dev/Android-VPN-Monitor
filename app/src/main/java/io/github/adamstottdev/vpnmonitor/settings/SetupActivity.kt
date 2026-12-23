@@ -16,64 +16,62 @@ import android.provider.Settings as AndroidSettings
 import android.view.View
 import android.widget.Button
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import io.github.adamstottdev.updater.AppUpdater
 import io.github.adamstottdev.vpnmonitor.R
 import io.github.adamstottdev.vpnmonitor.display.StatusDisplay
 import io.github.adamstottdev.vpnmonitor.vpn.VpnState
 
 /**
- * First-run setup guide: one screen per step, each with a button that opens the
- * right Android screen. Where the device has no screen for a permission (common on
- * Android TV), it says so and shows the adb command instead, and notices by
- * itself when the command has been run.
+ * First-run setup guide: one screen per step, each with a button that opens the right
+ * Android screen and a tick once it's done. Steps this device has no screen for are left
+ * out, except showing over other apps: the app is no use without it, so that one says so.
  */
 class SetupActivity : AppCompatActivity() {
     private enum class Step { WELCOME, OVERLAY, NOTIFICATIONS, BATTERY, UPDATES, FINISH }
 
-    /** A permission step: what it is for, how to check it, how to open its screen, and the adb fallback. */
+    /** A permission step: what it's for, how to check it, and how to open its screen. */
     private class Permission(
         val title: Int,
         val body: Int,
         val optional: Boolean,
         val granted: () -> Boolean,
-        val open: () -> Boolean,
-        val adb: String,
+        /** Null if this device has no screen for it. */
+        val open: (() -> Unit)?,
     )
 
-    private val steps by lazy {
-        val tv = packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
-        // TVs don't show ordinary notifications.
-        val notifications = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !tv
-        Step.entries.filter { it != Step.NOTIFICATIONS || notifications }
+    /** The permissions this device needs and has a screen for, in order. */
+    private val permissions by lazy {
+        mapOf(
+            Step.OVERLAY to overlay(),
+            Step.NOTIFICATIONS to notifications(),
+            Step.BATTERY to battery(),
+            Step.UPDATES to updates(),
+        ).filterValues { it.open != null || !it.optional }
     }
+    private val steps by lazy { Step.entries.filter { it == Step.WELCOME || it == Step.FINISH || it in permissions } }
     private var index = 0
 
-    /** Steps whose button was pressed but the permission is still off: show the adb way too. */
+    /** Steps whose button was pressed. */
     private val tried = mutableSetOf<Step>()
-    /** Steps where the device had no screen at all. */
-    private val noScreen = mutableSetOf<Step>()
 
     private lateinit var stepCount: TextView
     private lateinit var title: TextView
     private lateinit var body: TextView
     private lateinit var status: TextView
-    private lateinit var adbPanel: View
-    private lateinit var adbIntro: TextView
-    private lateinit var adbCommand: TextView
     private lateinit var action: Button
     private lateinit var next: Button
 
     private val main = Handler(Looper.getMainLooper())
 
-    /** While the adb panel shows, check every few seconds so a command run from a computer is noticed. */
+    /** Android can take a moment to pass a permission on, so keep checking until it's there. */
     private val poll = object : Runnable {
         override fun run() {
-            val p = permission(current) ?: return
-            if (p.granted()) render() else main.postDelayed(this, 2_000)
+            val p = permissions[current] ?: return
+            if (p.granted()) render() else main.postDelayed(this, 1_000)
         }
     }
 
@@ -82,18 +80,11 @@ class SetupActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_setup)
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content)) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            WindowInsetsCompat.CONSUMED
-        }
+        keepClearOfSystemBars()
         stepCount = findViewById(R.id.step_count)
         title = findViewById(R.id.title)
         body = findViewById(R.id.body)
         status = findViewById(R.id.status)
-        adbPanel = findViewById(R.id.adb_panel)
-        adbIntro = findViewById(R.id.adb_intro)
-        adbCommand = findViewById(R.id.adb_command)
         action = findViewById(R.id.action)
         next = findViewById(R.id.next)
 
@@ -132,10 +123,11 @@ class SetupActivity : AppCompatActivity() {
     private fun onAction() {
         when (val step = current) {
             Step.WELCOME -> go(index + 1)
-            Step.FINISH -> StatusDisplay.playPreview(VpnState.DISCONNECTED)
+            Step.FINISH ->
+                if (StatusDisplay.canShow()) StatusDisplay.playPreview(VpnState.DISCONNECTED)
+                else go(steps.indexOf(Step.OVERLAY))
             else -> {
-                val p = permission(step) ?: return
-                if (!p.open()) noScreen += step
+                permissions.getValue(step).open?.invoke()
                 tried += step
                 render()
             }
@@ -155,11 +147,9 @@ class SetupActivity : AppCompatActivity() {
     private fun render() {
         main.removeCallbacks(poll)
         val step = current
-        val numbered = steps.filter { it != Step.WELCOME && it != Step.FINISH }
-        stepCount.text = numbered.indexOf(step).takeIf { it >= 0 }
-            ?.let { getString(R.string.setup_step_of, it + 1, numbered.size) } ?: ""
+        stepCount.text = permissions.keys.indexOf(step).takeIf { it >= 0 }
+            ?.let { getString(R.string.setup_step_of, it + 1, permissions.size) } ?: ""
         stepCount.visibility = if (stepCount.text.isEmpty()) View.GONE else View.VISIBLE
-        adbPanel.visibility = View.GONE
         action.visibility = View.VISIBLE
         status.visibility = View.VISIBLE
         var focus: View = action
@@ -172,45 +162,35 @@ class SetupActivity : AppCompatActivity() {
                 action.setText(R.string.setup_start)
                 next.setText(R.string.setup_later)
             }
-            Step.FINISH -> {
-                renderFinish()
-                focus = next
-            }
+            Step.FINISH -> focus = renderFinish()
             else -> {
-                val p = permission(step)!!
+                val p = permissions.getValue(step)
                 title.setText(p.title)
                 body.setText(p.body)
                 if (p.granted()) {
-                    showStatus(R.string.setup_allowed, true)
+                    showStatus(R.string.setup_allowed, OK)
                     action.visibility = View.GONE
                     next.setText(R.string.setup_next)
                     focus = next
                 } else {
-                    showStatus(if (p.optional) R.string.setup_not_allowed_optional else R.string.setup_not_allowed, false)
+                    showStatus(if (p.optional) R.string.setup_not_allowed_optional else R.string.setup_not_allowed, WARN)
                     action.setText(if (step in tried) R.string.setup_open_again else R.string.setup_open_settings)
                     next.setText(R.string.setup_skip)
-                    if (step in tried) {
-                        adbPanel.visibility = View.VISIBLE
-                        adbIntro.setText(if (step in noScreen) R.string.setup_no_screen else R.string.setup_cant_find)
-                        adbCommand.text = p.adb
-                        if (step in noScreen) {
-                            action.visibility = View.GONE
-                            focus = next
-                        }
-                        main.postDelayed(poll, 2_000)
+                    if (p.open == null) {
+                        action.visibility = View.GONE
+                        focus = next
                     }
+                    main.postDelayed(poll, 1_000)
                 }
             }
         }
         focus.requestFocus()
     }
 
-    private fun renderFinish() {
-        title.setText(R.string.setup_finish_title)
-        val missing = mutableListOf<String>()
-        body.text = steps.mapNotNull { permission(it) }.joinToString("\n") { p ->
+    /** Fills in the last screen and returns the button to start on. */
+    private fun renderFinish(): View {
+        body.text = permissions.values.joinToString("\n") { p ->
             val ok = p.granted()
-            if (!ok) missing += p.adb
             val state = when {
                 ok -> R.string.setup_summary_on
                 p.optional -> R.string.setup_summary_off_optional
@@ -218,99 +198,113 @@ class SetupActivity : AppCompatActivity() {
             }
             (if (ok) "✓  " else "✗  ") + getString(p.title) + ": " + getString(state)
         }
-        status.setText(R.string.setup_finish_body)
-        status.setTextColor(0xFFCCCCCC.toInt())
-        action.setText(R.string.setup_test)
-        // The test needs to be able to draw on screen.
-        action.visibility = if (AndroidSettings.canDrawOverlays(this)) View.VISIBLE else View.GONE
         next.setText(R.string.setup_finish)
-        if (missing.isNotEmpty()) {
-            adbPanel.visibility = View.VISIBLE
-            adbIntro.setText(R.string.setup_finish_adb)
-            adbCommand.text = missing.joinToString("\n")
+        if (!StatusDisplay.canShow()) {
+            title.setText(R.string.setup_missing_title)
+            showStatus(R.string.setup_missing_body, WARN)
+            action.setText(R.string.setup_back_to_overlay)
+            return action
         }
+        title.setText(R.string.setup_finish_title)
+        showStatus(R.string.setup_finish_body, PLAIN)
+        action.setText(R.string.setup_test)
+        return next
     }
 
-    private fun showStatus(text: Int, ok: Boolean) {
+    private fun showStatus(text: Int, color: Int) {
         status.setText(text)
-        status.setTextColor(if (ok) OK else WARN)
+        status.setTextColor(color)
     }
 
-    private fun permission(step: Step): Permission? = when (step) {
-        Step.OVERLAY -> Permission(
-            title = R.string.setup_overlay_title,
-            body = R.string.setup_overlay_body,
-            optional = false,
-            granted = { AndroidSettings.canDrawOverlays(this) },
-            open = {
-                openFirst(
-                    Intent(AndroidSettings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")),
-                    Intent(AndroidSettings.ACTION_MANAGE_OVERLAY_PERMISSION),
-                )
-            },
-            adb = "adb shell appops set $packageName SYSTEM_ALERT_WINDOW allow",
+    private fun overlay(): Permission {
+        val open = opener(
+            Intent(AndroidSettings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")),
+            Intent(AndroidSettings.ACTION_MANAGE_OVERLAY_PERMISSION),
         )
-        Step.NOTIFICATIONS -> Permission(
+        return Permission(
+            title = R.string.setup_overlay_title,
+            body = if (open != null) R.string.setup_overlay_body else R.string.setup_overlay_no_screen,
+            optional = false,
+            granted = { StatusDisplay.canShow() },
+            open = open,
+        )
+    }
+
+    private fun notifications(): Permission {
+        val tv = packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+        return Permission(
             title = R.string.setup_notifications_title,
             body = R.string.setup_notifications_body,
             optional = true,
             granted = { checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED },
-            open = {
-                // Android only asks a couple of times; after that, open the app's own settings.
-                if (Step.NOTIFICATIONS !in tried) {
-                    requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
-                    true
-                } else {
-                    openFirst(
-                        Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS)
-                            .putExtra(AndroidSettings.EXTRA_APP_PACKAGE, packageName),
-                    )
-                }
-            },
-            adb = "adb shell pm grant $packageName android.permission.POST_NOTIFICATIONS",
+            // TVs don't show ordinary notifications, and older Android versions don't ask.
+            open = if (tv || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) null else ::askForNotifications,
         )
-        Step.BATTERY -> Permission(
-            title = R.string.setup_battery_title,
-            body = R.string.setup_battery_body,
-            optional = true,
-            granted = { getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName) },
-            open = { openBatteryScreen() },
-            adb = "adb shell dumpsys deviceidle whitelist +$packageName",
-        )
-        Step.UPDATES -> Permission(
-            title = R.string.setup_updates_title,
-            body = R.string.setup_updates_body,
-            optional = true,
-            granted = { AppUpdater.canInstall(this) },
-            open = { AppUpdater.openInstallPermissionScreen(this) },
-            adb = AppUpdater.adbGrantCommand(this),
-        )
-        else -> null
+    }
+
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private fun askForNotifications() {
+        // Android only asks a couple of times; after that, open the app's own settings.
+        if (Step.NOTIFICATIONS !in tried) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
+        } else {
+            tryOpen(
+                Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(AndroidSettings.EXTRA_APP_PACKAGE, packageName),
+            )
+        }
     }
 
     @SuppressLint("BatteryLife")
-    private fun openBatteryScreen() = openFirst(
-        Intent(AndroidSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")),
-        Intent(AndroidSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+    private fun battery() = Permission(
+        title = R.string.setup_battery_title,
+        body = R.string.setup_battery_body,
+        optional = true,
+        granted = { getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName) },
+        open = opener(
+            Intent(AndroidSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")),
+            Intent(AndroidSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+        ),
     )
 
-    /** Opens the first of [intents] that this device has a screen for. False if it has none. */
-    private fun openFirst(vararg intents: Intent): Boolean {
-        for (i in intents) {
-            try {
-                startActivity(i)
-                return true
-            } catch (_: ActivityNotFoundException) {
-            } catch (_: SecurityException) {
+    private fun updates() = Permission(
+        title = R.string.setup_updates_title,
+        body = R.string.setup_updates_body,
+        optional = true,
+        granted = { AppUpdater.canInstall(this) },
+        open = {
+            if (!AppUpdater.openInstallPermissionScreen(this)) {
+                Toast.makeText(this, R.string.updates_permission_no_screen, Toast.LENGTH_LONG).show()
             }
-        }
-        return false
+        },
+    )
+
+    /** Opens the first of [intents] this device has a real screen for, or null if it has none. */
+    private fun opener(vararg intents: Intent): (() -> Unit)? {
+        val usable = intents.filter(::hasScreen)
+        return if (usable.isEmpty()) null else { { usable.any(::tryOpen) } }
+    }
+
+    /** TVs answer for screens they don't have with an empty stand-in that closes straight away. */
+    private fun hasScreen(intent: Intent): Boolean {
+        val screen = intent.resolveActivity(packageManager) ?: return false
+        return !screen.className.contains("Stub")
+    }
+
+    private fun tryOpen(intent: Intent): Boolean = try {
+        startActivity(intent)
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    } catch (_: SecurityException) {
+        false
     }
 
     companion object {
         private const val STATE_INDEX = "index"
         private const val OK = 0xFF81C784.toInt()
         private const val WARN = 0xFFFFB74D.toInt()
+        private const val PLAIN = 0xFFCCCCCC.toInt()
 
         fun start(context: Context) {
             context.startActivity(Intent(context, SetupActivity::class.java))

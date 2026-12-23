@@ -3,29 +3,51 @@ package io.github.adamstottdev.vpnmonitor.settings
 import android.content.SharedPreferences
 import android.os.Bundle
 import androidx.preference.EditTextPreference
+import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import io.github.adamstottdev.vpnmonitor.R
 import io.github.adamstottdev.vpnmonitor.display.Motion
+import io.github.adamstottdev.vpnmonitor.display.Slot
 import io.github.adamstottdev.vpnmonitor.display.StatusDisplay
 import io.github.adamstottdev.vpnmonitor.display.Style
 import io.github.adamstottdev.vpnmonitor.vpn.VpnState
 
 /**
- * How one VPN state looks. While it is open the real status on screen previews that
+ * How one slot of one VPN state looks. While it is open the real status on screen previews that
  * state, so every change shows straight away.
  */
 class LookFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedPreferenceChangeListener {
+    private val slot get() = Slot.valueOf(requireArguments().getString(ARG_SLOT)!!)
     private val state get() = VpnState.valueOf(requireArguments().getString(ARG_STATE)!!)
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-        Settings(requireContext()).seedLook(state)
-        // Both states share one screen; each saves to its own file.
-        preferenceManager.sharedPreferencesName = Settings.lookFile(state)
+        Settings(requireContext()).seedLook(state, slot)
+        // Every look shares one screen; each saves to its own file.
+        preferenceManager.sharedPreferencesName = Settings.lookFile(state, slot)
         setPreferencesFromResource(R.xml.look, rootKey)
-        addScreenTitle(
-            getString(if (state == VpnState.CONNECTED) R.string.look_connected else R.string.look_disconnected),
+        val title = getString(
+            when {
+                slot.main == Slot.PRIMARY && state == VpnState.CONNECTED -> R.string.primary_connected
+                slot.main == Slot.PRIMARY -> R.string.primary_disconnected
+                state == VpnState.CONNECTED -> R.string.secondary_connected
+                else -> R.string.secondary_disconnected
+            },
         )
+        addScreenTitle(
+            if (slot == slot.main) title
+            else getString(R.string.extra_title, title.replaceFirstChar { it.lowercase() }),
+        )
+        slot.extra?.let { extra ->
+            onClick("extra") { (activity as SettingsActivity).openLook(state, extra) }
+        }
+        if (slot != Slot.PRIMARY) {
+            // Only the primary style can be a full-screen message, which has to be closed.
+            findPreference<ListPreference>("style")?.apply {
+                setEntries(R.array.secondary_names)
+                setEntryValues(R.array.secondary_values)
+            }
+        }
         val standardWords = getString(
             if (state == VpnState.CONNECTED) R.string.vpn_connected else R.string.vpn_disconnected,
         )
@@ -41,7 +63,7 @@ class LookFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedPrefe
         }
         onClick("try") { StatusDisplay.playPreview(state) }
         onClick("reset") {
-            Settings(requireContext()).resetLook(state)
+            Settings(requireContext()).resetLook(state, slot)
             // Reload the screen so every row shows its default again.
             preferenceScreen = null
             onCreatePreferences(null, null)
@@ -51,8 +73,9 @@ class LookFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedPrefe
 
     override fun onResume() {
         super.onResume()
+        showRelevant() // back from "Also show", which may have changed
         preferenceManager.sharedPreferences?.registerOnSharedPreferenceChangeListener(this)
-        StatusDisplay.startPreview(state)
+        StatusDisplay.startPreview(state, slot)
     }
 
     override fun onPause() {
@@ -63,38 +86,35 @@ class LookFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedPrefe
 
     override fun onSharedPreferenceChanged(prefs: SharedPreferences?, key: String?) {
         // Back to a still preview if "Try it" was playing.
-        StatusDisplay.startPreview(state)
+        StatusDisplay.startPreview(state, slot)
         showRelevant()
     }
 
     /** Hides the rows that make no difference to the chosen style. */
     private fun showRelevant() {
         val ctx = context ?: return
-        val look = Settings(ctx).look(state)
-        val timed = look.style != Style.NONE && (look.showSeconds > 0 || look.style == Style.FULLSCREEN)
-        // What stays afterwards has settings of its own, so show those too.
-        val styles = if (timed) setOf(look.style, look.afterwards) else setOf(look.style)
+        val look = Settings(ctx).look(state, slot)
+        val placed = look.style == Style.DOT || look.style == Style.LABEL
         val shown = look.style != Style.NONE
 
         fun show(key: String, visible: Boolean) {
             findPreference<Preference>(key)?.isVisible = visible
         }
+        val extra = slot.extra?.let { Settings(ctx).look(state, it) }
+        show("extra", extra != null && shown && look.style != Style.FULLSCREEN)
+        findPreference<Preference>("extra")?.summary =
+            if (extra == null || extra.style == Style.NONE) getString(R.string.extra_off) else describe(ctx, extra)
         show("color", shown)
         show("opacity", shown)
         show("motion", shown)
         show("cycle", shown && look.motion != Motion.STEADY)
-        show("shape", Style.DOT in styles || Style.LABEL in styles)
-        show("position", Style.DOT in styles || Style.LABEL in styles)
-        show("size", Style.DOT in styles || Style.LABEL in styles)
-        show("margin", Style.DOT in styles || Style.LABEL in styles)
-        show("thickness", Style.BORDER in styles)
-        show("text", Style.LABEL in styles || Style.FULLSCREEN in styles)
-        show("time_category", shown)
-        show("afterwards", timed)
-        show("try", shown)
-        findPreference<Preference>("try")?.setSummary(
-            if (look.style == Style.FULLSCREEN) R.string.try_fullscreen else R.string.try_summary,
-        )
+        show("shape", placed)
+        show("position", placed)
+        show("size", placed)
+        show("gap", placed)
+        show("thickness", look.style == Style.BORDER)
+        show("text", look.style == Style.LABEL || look.style == Style.FULLSCREEN)
+        show("try", look.style == Style.FULLSCREEN)
     }
 
     override fun onDisplayPreferenceDialog(preference: Preference) {
@@ -104,9 +124,13 @@ class LookFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedPrefe
 
     companion object {
         private const val ARG_STATE = "state"
+        private const val ARG_SLOT = "slot"
 
-        fun forState(state: VpnState) = LookFragment().apply {
-            arguments = Bundle().apply { putString(ARG_STATE, state.name) }
+        fun forLook(state: VpnState, slot: Slot) = LookFragment().apply {
+            arguments = Bundle().apply {
+                putString(ARG_STATE, state.name)
+                putString(ARG_SLOT, slot.name)
+            }
         }
     }
 }

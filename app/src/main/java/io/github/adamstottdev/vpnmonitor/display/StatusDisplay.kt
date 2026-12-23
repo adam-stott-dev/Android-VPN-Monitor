@@ -31,9 +31,12 @@ object StatusDisplay {
 
     private lateinit var app: Context
     private lateinit var settings: Settings
+    private val wm by lazy { app.getSystemService(WindowManager::class.java) }
     private val handler = Handler(Looper.getMainLooper())
     private val refresh = Runnable { refresh() }
-    private var view: StatusView? = null
+    /** What is on screen now: the main style, and the one shown with it. */
+    private var mainView: StatusView? = null
+    private var extraView: StatusView? = null
 
     /** A state being shown: since when, and whether its full-screen message was closed. */
     private class Showing(val state: VpnState, val since: Long = SystemClock.elapsedRealtime()) {
@@ -43,6 +46,8 @@ object StatusDisplay {
 
     private var actual: Showing? = null
     private var preview: Showing? = null
+    /** Which slot a still preview shows, along with the one it shares the screen with. */
+    private var previewSlot = Slot.PRIMARY
     /** True when the preview should play for real (timing and full screen) instead of holding still. */
     private var previewPlays = false
 
@@ -56,10 +61,13 @@ object StatusDisplay {
         app = context.applicationContext
         settings = Settings(app)
         settings.listen(onSettingChanged)
-        // Appear as soon as the permission is given, whether on the device or with adb.
+        // Appear as soon as the permission is given, without reopening the app.
         app.getSystemService(AppOpsManager::class.java)
             .startWatchingMode(AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW, app.packageName) { _, _ -> refreshSoon() }
     }
+
+    /** True if the user has allowed showing over other apps. */
+    fun canShow() = AndroidSettings.canDrawOverlays(app)
 
     /** Shows [state] from now on; null shows nothing (monitoring off, or the screen is off). */
     fun setActual(state: VpnState?) {
@@ -67,9 +75,10 @@ object StatusDisplay {
         refresh()
     }
 
-    /** Shows how [state] looks while the user edits it. Full screen waits for [playPreview]. */
-    fun startPreview(state: VpnState) {
+    /** Shows how [slot] of [state] looks while the user edits it. Full screen waits for [playPreview]. */
+    fun startPreview(state: VpnState, slot: Slot) {
         preview = Showing(state)
+        previewSlot = slot
         previewPlays = false
         refresh()
     }
@@ -94,39 +103,49 @@ object StatusDisplay {
     private fun refresh() {
         handler.removeCallbacks(refresh)
         val now = preview ?: actual
-        if (now == null || !AndroidSettings.canDrawOverlays(app)) return remove()
+        if (now == null || !canShow()) return remove()
 
-        val look = settings.look(now.state)
         val editing = preview != null && !previewPlays
-        val plan = when {
-            !editing -> look.plan(now.elapsed, now.closed)
-            look.style == Style.FULLSCREEN -> Plan(null, null)
-            else -> look.plan(elapsedMs = 0, closed = false).copy(nextInMs = null)
-        }
-        val current = plan.look ?: return remove()
-        put(current, now)
+        val plan = if (editing) Plan(previewSlot.main, null)
+        else settings.look(now.state, Slot.PRIMARY)
+            .plan(settings.look(now.state, Slot.SECONDARY), now.elapsed, now.closed)
+        val slot = plan.slot ?: return remove()
+        val main = settings.look(now.state, slot)
+        if (main.style == Style.NONE || (editing && main.style == Style.FULLSCREEN)) return remove()
+        // A full-screen message covers everything else.
+        val extra = slot.extra?.let { settings.look(now.state, it) }
+            ?.takeIf { it.style != Style.NONE && main.style != Style.FULLSCREEN }
 
-        val shifts = settings.protectScreen && current.style in listOf(Style.DOT, Style.LABEL)
+        // Windows stack in the order they're added, and the extra one belongs on top.
+        if (extra == null || mainView == null) {
+            removeView(extraView)
+            extraView = null
+        }
+        mainView = put(mainView, main, now)
+        if (extra != null) extraView = put(extraView, extra, now)
+        isFullScreenShowing = mainView != null && main.style == Style.FULLSCREEN
+
+        val shifts = settings.protectScreen &&
+            listOfNotNull(main, extra).any { it.style == Style.DOT || it.style == Style.LABEL }
         listOfNotNull(plan.nextInMs, if (shifts) SHIFT_EVERY_MS else null).minOrNull()
             ?.let { handler.postDelayed(refresh, it) }
     }
 
-    private fun put(look: Look, showing: Showing) {
-        val wm = app.getSystemService(WindowManager::class.java)
-        val existing = view
+    /** Shows [look] in [existing] or a new window, and returns the one now on screen. */
+    private fun put(existing: StatusView?, look: Look, showing: Showing): StatusView? {
         val v = existing ?: StatusView(app, ::close)
-        val params = layout(wm, v, look, showing.state)
-        v.show(look, showing.state)
+        v.show(look, showing.state, showing.since)
+        val params = layout(v, look)
         val fullScreen = look.style == Style.FULLSCREEN
         if (fullScreen) AppUpdater.dismissPrompts()
-        try {
+        return try {
             if (existing != null) wm.updateViewLayout(v, params) else wm.addView(v, params)
-            view = v
-            isFullScreenShowing = fullScreen
             if (fullScreen) v.requestFocus()
+            v
         } catch (e: RuntimeException) {
             // The permission can be taken away at any moment.
             Log.w(TAG, "Couldn't show the status", e)
+            existing
         }
     }
 
@@ -137,18 +156,24 @@ object StatusDisplay {
 
     private fun remove() {
         isFullScreenShowing = false
-        val v = view ?: return
-        view = null
+        removeView(extraView)
+        removeView(mainView)
+        extraView = null
+        mainView = null
+    }
+
+    private fun removeView(v: StatusView?) {
+        if (v == null) return
         try {
-            app.getSystemService(WindowManager::class.java).removeViewImmediate(v)
+            wm.removeViewImmediate(v)
         } catch (e: RuntimeException) {
             Log.w(TAG, "Couldn't remove the status", e)
         }
     }
 
-    private fun layout(wm: WindowManager, v: StatusView, look: Look, state: VpnState): LayoutParams {
-        val shortSide = shortSide(wm)
-        val size = v.windowSize(look, state, shortSide)
+    private fun layout(v: StatusView, look: Look): LayoutParams {
+        val shortSide = shortSide()
+        val size = v.windowSize(shortSide)
         // Only the full-screen message takes the remote and touches; the rest never get in the way.
         val input = if (look.style == Style.FULLSCREEN) 0
         else LayoutParams.FLAG_NOT_FOCUSABLE or LayoutParams.FLAG_NOT_TOUCHABLE
@@ -170,27 +195,25 @@ object StatusDisplay {
             }
             if (size != null) {
                 gravity = gravityOf(look.position)
-                val margin = shortSide * look.marginPercent / 100
-                val (dx, dy) = if (settings.protectScreen) burnInShift(shortSide) else 0 to 0
-                // x and y push away from the edge; along a centred edge they just nudge.
-                x = (if (gravity and Gravity.HORIZONTAL_GRAVITY_MASK == Gravity.CENTER_HORIZONTAL) 0 else margin) + dx
-                y = (if (gravity and Gravity.VERTICAL_GRAVITY_MASK == Gravity.CENTER_VERTICAL) 0 else margin) + dy
+                // The same gap from both edges in a corner; a centred side stays centred.
+                val gap = shortSide * look.gap / 1000 + if (settings.protectScreen) burnInShift(shortSide) else 0
+                x = if (gravity and Gravity.HORIZONTAL_GRAVITY_MASK == Gravity.CENTER_HORIZONTAL) 0 else gap
+                y = if (gravity and Gravity.VERTICAL_GRAVITY_MASK == Gravity.CENTER_VERTICAL) 0 else gap
             }
         }
     }
 
-    /** Moves the status by a few pixels each minute so it doesn't mark OLED screens. */
-    private fun burnInShift(shortSide: Int): Pair<Int, Int> {
+    /** Moves the status in and out by a few pixels each minute so it doesn't mark OLED screens. */
+    private fun burnInShift(shortSide: Int): Int {
         val step = shortSide / 180
         return when ((SystemClock.elapsedRealtime() / SHIFT_EVERY_MS) % 4) {
-            0L -> 0 to 0
-            1L -> step to 0
-            2L -> step to step
-            else -> 0 to step
+            0L -> 0
+            2L -> step * 2
+            else -> step
         }
     }
 
-    private fun shortSide(wm: WindowManager): Int {
+    private fun shortSide(): Int {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             return wm.maximumWindowMetrics.bounds.let { min(it.width(), it.height()) }
         }

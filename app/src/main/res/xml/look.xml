@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One screen for both VPN states. Its defaults come from Look.default, written by Settings.seedLook. -->
+<!-- One screen for every primary and secondary style. Its defaults come from Look.default, written by Settings.seedLook. -->
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
@@ -12,6 +12,10 @@
             app:entryValues="@array/style_values"
             app:title="Show"
             app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <Preference
+            app:key="extra"
+            app:title="Also show"
             app:iconSpaceReserved="false" />
         <io.github.adamstottdev.vpnmonitor.settings.ColorPreference
             app:key="color"
@@ -33,9 +37,9 @@
             app:iconSpaceReserved="false" />
         <SeekBarPreference
             app:key="opacity"
-            app:min="10"
+            app:min="1"
             android:max="100"
-            app:seekBarIncrement="5"
+            app:seekBarIncrement="1"
             app:showSeekBarValue="true"
             app:updatesContinuously="true"
             app:title="Opacity"
@@ -65,9 +69,9 @@
             app:title="Size"
             app:iconSpaceReserved="false" />
         <SeekBarPreference
-            app:key="margin"
+            app:key="gap"
             app:min="0"
-            android:max="20"
+            android:max="50"
             app:seekBarIncrement="1"
             app:showSeekBarValue="true"
             app:updatesContinuously="true"
@@ -88,29 +92,10 @@
             app:iconSpaceReserved="false" />
     </PreferenceCategory>
 
-    <PreferenceCategory
-        app:key="time_category"
-        app:title="How long"
-        app:iconSpaceReserved="false">
-        <ListPreference
-            app:key="show_for"
-            app:entries="@array/show_for_names"
-            app:entryValues="@array/show_for_values"
-            app:title="Show for"
-            app:useSimpleSummaryProvider="true"
-            app:iconSpaceReserved="false" />
-        <ListPreference
-            app:key="afterwards"
-            app:entries="@array/afterwards_names"
-            app:entryValues="@array/afterwards_values"
-            app:title="Then show"
-            app:useSimpleSummaryProvider="true"
-            app:iconSpaceReserved="false" />
-    </PreferenceCategory>
-
     <Preference
         app:key="try"
         app:title="Try it"
+        app:summary="Full screen isn't shown while you change settings. Select this to see it."
         app:iconSpaceReserved="false" />
     <Preference
         app:key="reset"

@@ -12,7 +12,7 @@ class LookTest {
     private val none = dot.copy(style = Style.NONE)
 
     @Test fun `stays all the time when there is no limit`() {
-        assertEquals(Plan(dot, null), dot.plan(none, elapsedMs = 86_400_000, closed = false))
+        assertEquals(Plan(Stage.PRIMARY, null), dot.plan(none, elapsedMs = 86_400_000, closed = false))
     }
 
     @Test fun `nothing is shown for the nothing style`() {
@@ -29,23 +29,23 @@ class LookTest {
     @Test fun `a timed look goes away and asks to be checked when it ends`() {
         val look = dot.copy(showSeconds = 5)
         val secondary = none
-        assertEquals(Plan(look, 3_000), look.plan(secondary, 2_000, closed = false))
+        assertEquals(Plan(Stage.PRIMARY, 3_000), look.plan(secondary, 2_000, closed = false))
         assertEquals(Plan(null, null), look.plan(secondary, 5_000, closed = false))
     }
 
     @Test fun `full screen turns into the secondary style when its time is up or it is closed`() {
         val look = dot.copy(style = Style.FULLSCREEN, showSeconds = 10)
         val secondary = Look(Style.BORDER, Look.RED, Motion.PULSE, opacityPercent = 40)
-        assertEquals(Style.FULLSCREEN, look.plan(secondary, 9_999, closed = false).look?.style)
-        assertEquals(secondary, look.plan(secondary, 10_000, closed = false).look)
-        assertEquals(secondary, look.plan(secondary, 100, closed = true).look)
+        assertEquals(Stage.PRIMARY, look.plan(secondary, 9_999, closed = false).stage)
+        assertEquals(Stage.SECONDARY, look.plan(secondary, 10_000, closed = false).stage)
+        assertEquals(Stage.SECONDARY, look.plan(secondary, 100, closed = true).stage)
     }
 
     @Test fun `full screen without a limit can always be closed`() {
         val look = dot.copy(style = Style.FULLSCREEN)
         val secondary = look
-        assertEquals(look, look.plan(secondary, 3_600_000, closed = false).look)
-        assertNull(look.plan(secondary, 100, closed = true).look)
+        assertEquals(Stage.PRIMARY, look.plan(secondary, 3_600_000, closed = false).stage)
+        assertNull(look.plan(secondary, 100, closed = true).stage)
     }
 
     @Test fun `flashing is on for the first half and off for the second`() {
@@ -68,5 +68,14 @@ class LookTest {
         assertEquals(Look.RED, off.color)
         assertEquals(Motion.FLASH, off.motion)
         assertTrue(off.cycleMs >= 500)
+    }
+
+    @Test fun `nothing extra shows until it is chosen`() {
+        for (state in VpnState.entries) {
+            for (stage in Stage.entries.filter { it != it.main }) {
+                assertEquals(Style.NONE, Look.default(state, stage).style)
+                assertEquals(stage, stage.main.extra)
+            }
+        }
     }
 }

@@ -26,18 +26,23 @@ class LookFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedPrefe
         // Every look shares one screen; each saves to its own file.
         preferenceManager.sharedPreferencesName = Settings.lookFile(state, stage)
         setPreferencesFromResource(R.xml.look, rootKey)
-        addScreenTitle(
-            getString(
-                when {
-                    stage == Stage.PRIMARY && state == VpnState.CONNECTED -> R.string.primary_connected
-                    stage == Stage.PRIMARY -> R.string.primary_disconnected
-                    state == VpnState.CONNECTED -> R.string.secondary_connected
-                    else -> R.string.secondary_disconnected
-                },
-            ),
+        val title = getString(
+            when {
+                stage.main == Stage.PRIMARY && state == VpnState.CONNECTED -> R.string.primary_connected
+                stage.main == Stage.PRIMARY -> R.string.primary_disconnected
+                state == VpnState.CONNECTED -> R.string.secondary_connected
+                else -> R.string.secondary_disconnected
+            },
         )
-        if (stage == Stage.SECONDARY) {
-            // A full-screen message would be impossible to close here.
+        addScreenTitle(
+            if (stage == stage.main) title
+            else getString(R.string.extra_title, title.replaceFirstChar { it.lowercase() }),
+        )
+        stage.extra?.let { extra ->
+            onClick("extra") { (activity as SettingsActivity).openLook(state, extra) }
+        }
+        if (stage != Stage.PRIMARY) {
+            // Only the primary style can be a full-screen message, which has to be closed.
             findPreference<ListPreference>("style")?.apply {
                 setEntries(R.array.secondary_names)
                 setEntryValues(R.array.secondary_values)
@@ -68,6 +73,7 @@ class LookFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedPrefe
 
     override fun onResume() {
         super.onResume()
+        showRelevant() // back from "Also show", which may have changed
         preferenceManager.sharedPreferences?.registerOnSharedPreferenceChangeListener(this)
         StatusDisplay.startPreview(state, stage)
     }
@@ -94,6 +100,10 @@ class LookFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedPrefe
         fun show(key: String, visible: Boolean) {
             findPreference<Preference>(key)?.isVisible = visible
         }
+        val extra = stage.extra?.let { Settings(ctx).look(state, it) }
+        show("extra", extra != null && shown && look.style != Style.FULLSCREEN)
+        findPreference<Preference>("extra")?.summary =
+            if (extra == null || extra.style == Style.NONE) getString(R.string.extra_off) else describe(ctx, extra)
         show("color", shown)
         show("opacity", shown)
         show("motion", shown)
@@ -101,7 +111,7 @@ class LookFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedPrefe
         show("shape", placed)
         show("position", placed)
         show("size", placed)
-        show("margin", placed)
+        show("gap", placed)
         show("thickness", look.style == Style.BORDER)
         show("text", look.style == Style.LABEL || look.style == Style.FULLSCREEN)
         show("try", look.style == Style.FULLSCREEN)

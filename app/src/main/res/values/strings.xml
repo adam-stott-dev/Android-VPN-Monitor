@@ -11,6 +11,9 @@
 
     <string name="look_connected">When the VPN is connected</string>
     <string name="look_disconnected">When the VPN is not connected</string>
+    <string name="look_with">%1$s + %2$s</string>
+    <string name="extra_title">Also show with the %1$s</string>
+    <string name="extra_off">Off. Adds a second style at the same time.</string>
     <string name="look_then">%1$s, then %2$s</string>
     <string name="primary_connected">Primary style when the VPN is connected</string>
     <string name="primary_disconnected">Primary style when the VPN is not connected</string>

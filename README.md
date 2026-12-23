@@ -26,6 +26,8 @@ when a VPN is connected, flashing red when it isn't. You choose how each looks.
 - **Primary and secondary styles:** show the primary style all the time, or for a few seconds after a
   change. An optional secondary style can then take its place, with its own look, colour, opacity
   and everything else.
+- **Two at once:** either style can also show a second one with settings of its own, such as a border
+  with a label in the corner.
 - **Live preview:** the real status changes on screen as you change its settings.
 - Works with a remote or by touch, and starts by itself when the device turns on.
 - Keeps itself up to date from this repository's releases, using

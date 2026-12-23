@@ -15,7 +15,7 @@ class StateFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedPref
     private val state get() = VpnState.valueOf(requireArguments().getString(ARG_STATE)!!)
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-        // From here on the two are separate: changing one leaves the other as it is.
+        // From here on they are separate: changing one leaves the others as they are.
         for (stage in Stage.entries) Settings(requireContext()).seedLook(state, stage)
         // How long the primary style lasts is saved with the rest of it.
         preferenceManager.sharedPreferencesName = Settings.lookFile(state, Stage.PRIMARY)
@@ -46,7 +46,7 @@ class StateFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedPref
         val ctx = context ?: return
         val primary = Settings(ctx).look(state, Stage.PRIMARY)
         val secondary = Settings(ctx).look(state, Stage.SECONDARY)
-        findPreference<Preference>("primary")?.summary = describe(ctx, primary)
+        findPreference<Preference>("primary")?.summary = describe(ctx, state, Stage.PRIMARY)
         findPreference<Preference>("try")?.isVisible = primary.style != Style.NONE
         findPreference<Preference>("show_for")?.isVisible = primary.style != Style.NONE
         findPreference<Preference>("secondary")?.apply {
@@ -55,7 +55,7 @@ class StateFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedPref
             summary = when {
                 !primary.ends -> getString(R.string.secondary_unused)
                 secondary.style == Style.NONE -> getString(R.string.secondary_off)
-                else -> describe(ctx, secondary)
+                else -> describe(ctx, state, Stage.SECONDARY)
             }
         }
     }

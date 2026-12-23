@@ -144,14 +144,24 @@ internal fun PreferenceFragmentCompat.onClick(key: String, action: () -> Unit) {
 
 /** Such as "Full-screen message, steady, then dot, flashing, top right". */
 private fun describe(context: Context, state: VpnState): String {
-    val primary = Settings(context).look(state, Stage.PRIMARY)
-    val secondary = Settings(context).look(state, Stage.SECONDARY)
-    return when {
-        !primary.ends || secondary.style == Style.NONE -> describe(context, primary)
-        else -> context.getString(
-            R.string.look_then, describe(context, primary), describe(context, secondary).replaceFirstChar { it.lowercase() },
-        )
+    val primary = describe(context, state, Stage.PRIMARY)
+    val settings = Settings(context)
+    if (!settings.look(state, Stage.PRIMARY).ends || settings.look(state, Stage.SECONDARY).style == Style.NONE) return primary
+    return context.getString(
+        R.string.look_then, primary, describe(context, state, Stage.SECONDARY).replaceFirstChar { it.lowercase() },
+    )
+}
+
+/** A primary or secondary style with what shows alongside it, such as "Border around the screen, flashing + dot, steady, top left". */
+internal fun describe(context: Context, state: VpnState, stage: Stage): String {
+    val look = Settings(context).look(state, stage)
+    val extra = stage.extra?.let { Settings(context).look(state, it) }
+    if (extra == null || extra.style == Style.NONE || look.style == Style.NONE || look.style == Style.FULLSCREEN) {
+        return describe(context, look)
     }
+    return context.getString(
+        R.string.look_with, describe(context, look), describe(context, extra).replaceFirstChar { it.lowercase() },
+    )
 }
 
 /** Such as "Dot, flashing, top right". */

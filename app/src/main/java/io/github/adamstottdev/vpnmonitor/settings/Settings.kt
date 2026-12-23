@@ -38,7 +38,8 @@ class Settings(context: Context) {
             shape = p.enum("shape", d.shape),
             position = p.enum("position", d.position),
             size = p.getInt("size", d.size).coerceIn(5, 150),
-            marginPercent = p.getInt("margin", d.marginPercent).coerceIn(0, 20),
+            // Early versions kept it as "margin", in whole percents.
+            gap = p.getInt("gap", if (p.contains("margin")) p.getInt("margin", 0) * 10 else d.gap).coerceIn(0, 50),
             thickness = p.getInt("thickness", d.thickness).coerceIn(2, 100),
             text = p.getString("text", null)?.trim() ?: d.text,
             showSeconds = p.getString("show_for", null)?.toIntOrNull() ?: d.showSeconds,
@@ -53,6 +54,7 @@ class Settings(context: Context) {
             style = lookPrefs(state, Stage.PRIMARY).enum("afterwards", Look.default(state, stage).style),
             showSeconds = 0,
         )
+        else -> Look.default(state, stage)
     }
 
     /** Writes the defaults of anything not chosen yet, so the settings screen shows them. */
@@ -62,6 +64,7 @@ class Settings(context: Context) {
         // How long the primary style lasts is set on the screen before, so it stays.
         val look = Look.default(state, stage).copy(showSeconds = look(state, stage).showSeconds)
         write(lookPrefs(state, stage).edit(), look).apply()
+        stage.extra?.let { resetLook(state, it) }
     }
 
     private fun write(e: SharedPreferences.Editor, d: Look) = e
@@ -73,7 +76,7 @@ class Settings(context: Context) {
         .putString("shape", d.shape.name)
         .putString("position", d.position.name)
         .putInt("size", d.size)
-        .putInt("margin", d.marginPercent)
+        .putInt("gap", d.gap)
         .putInt("thickness", d.thickness)
         .putString("text", d.text)
         .putString("show_for", d.showSeconds.toString())
@@ -99,6 +102,6 @@ class Settings(context: Context) {
         private const val KEY_SETUP_DONE = "setup_done"
 
         fun lookFile(state: VpnState, stage: Stage) =
-            "look_" + state.name.lowercase() + if (stage == Stage.SECONDARY) "_secondary" else ""
+            "look_" + state.name.lowercase() + if (stage == Stage.PRIMARY) "" else "_" + stage.name.lowercase()
     }
 }

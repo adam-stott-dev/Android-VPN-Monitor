@@ -33,7 +33,9 @@ object StatusDisplay {
     private lateinit var settings: Settings
     private val handler = Handler(Looper.getMainLooper())
     private val refresh = Runnable { refresh() }
-    private var view: StatusView? = null
+    /** What is on screen now: the main style, and the one shown with it. */
+    private var mainView: StatusView? = null
+    private var extraView: StatusView? = null
 
     /** A state being shown: since when, and whether its full-screen message was closed. */
     private class Showing(val state: VpnState, val since: Long = SystemClock.elapsedRealtime()) {
@@ -43,7 +45,7 @@ object StatusDisplay {
 
     private var actual: Showing? = null
     private var preview: Showing? = null
-    /** Which stage a still preview shows. */
+    /** Which stage a still preview shows, along with the one it shares the screen with. */
     private var previewStage = Stage.PRIMARY
     /** True when the preview should play for real (timing and full screen) instead of holding still. */
     private var previewPlays = false
@@ -103,36 +105,47 @@ object StatusDisplay {
         if (now == null || !canShow()) return remove()
 
         val editing = preview != null && !previewPlays
-        val look = settings.look(now.state, if (editing) previewStage else Stage.PRIMARY)
-        val plan = when {
-            !editing -> look.plan(settings.look(now.state, Stage.SECONDARY), now.elapsed, now.closed)
-            look.style == Style.FULLSCREEN || look.style == Style.NONE -> Plan(null, null)
-            else -> Plan(look, null)
-        }
-        val current = plan.look ?: return remove()
-        put(current, now)
+        val plan = if (editing) Plan(previewStage.main, null)
+        else settings.look(now.state, Stage.PRIMARY)
+            .plan(settings.look(now.state, Stage.SECONDARY), now.elapsed, now.closed)
+        val stage = plan.stage ?: return remove()
+        val main = settings.look(now.state, stage)
+        if (main.style == Style.NONE || (editing && main.style == Style.FULLSCREEN)) return remove()
+        // A full-screen message covers everything else.
+        val extra = stage.extra?.let { settings.look(now.state, it) }
+            ?.takeIf { it.style != Style.NONE && main.style != Style.FULLSCREEN }
 
-        val shifts = settings.protectScreen && current.style in listOf(Style.DOT, Style.LABEL)
+        // Windows stack in the order they're added, and the extra one belongs on top.
+        if (extra == null || mainView == null) {
+            removeView(extraView)
+            extraView = null
+        }
+        mainView = put(mainView, main, now)
+        if (extra != null) extraView = put(extraView, extra, now)
+        isFullScreenShowing = mainView != null && main.style == Style.FULLSCREEN
+
+        val shifts = settings.protectScreen &&
+            listOfNotNull(main, extra).any { it.style == Style.DOT || it.style == Style.LABEL }
         listOfNotNull(plan.nextInMs, if (shifts) SHIFT_EVERY_MS else null).minOrNull()
             ?.let { handler.postDelayed(refresh, it) }
     }
 
-    private fun put(look: Look, showing: Showing) {
+    /** Shows [look] in [existing] or a new window, and returns the one now on screen. */
+    private fun put(existing: StatusView?, look: Look, showing: Showing): StatusView? {
         val wm = app.getSystemService(WindowManager::class.java)
-        val existing = view
         val v = existing ?: StatusView(app, ::close)
-        val params = layout(wm, v, look, showing.state)
-        v.show(look, showing.state)
+        v.show(look, showing.state, showing.since)
+        val params = layout(wm, v, look)
         val fullScreen = look.style == Style.FULLSCREEN
         if (fullScreen) AppUpdater.dismissPrompts()
-        try {
+        return try {
             if (existing != null) wm.updateViewLayout(v, params) else wm.addView(v, params)
-            view = v
-            isFullScreenShowing = fullScreen
             if (fullScreen) v.requestFocus()
+            v
         } catch (e: RuntimeException) {
             // The permission can be taken away at any moment.
             Log.w(TAG, "Couldn't show the status", e)
+            existing
         }
     }
 
@@ -143,8 +156,14 @@ object StatusDisplay {
 
     private fun remove() {
         isFullScreenShowing = false
-        val v = view ?: return
-        view = null
+        removeView(extraView)
+        removeView(mainView)
+        extraView = null
+        mainView = null
+    }
+
+    private fun removeView(v: StatusView?) {
+        if (v == null) return
         try {
             app.getSystemService(WindowManager::class.java).removeViewImmediate(v)
         } catch (e: RuntimeException) {
@@ -152,9 +171,9 @@ object StatusDisplay {
         }
     }
 
-    private fun layout(wm: WindowManager, v: StatusView, look: Look, state: VpnState): LayoutParams {
+    private fun layout(wm: WindowManager, v: StatusView, look: Look): LayoutParams {
         val shortSide = shortSide(wm)
-        val size = v.windowSize(look, state, shortSide)
+        val size = v.windowSize(shortSide)
         // Only the full-screen message takes the remote and touches; the rest never get in the way.
         val input = if (look.style == Style.FULLSCREEN) 0
         else LayoutParams.FLAG_NOT_FOCUSABLE or LayoutParams.FLAG_NOT_TOUCHABLE
@@ -177,7 +196,7 @@ object StatusDisplay {
             if (size != null) {
                 gravity = gravityOf(look.position)
                 // The same gap from both edges in a corner; a centred side stays centred.
-                val gap = shortSide * look.marginPercent / 100 + if (settings.protectScreen) burnInShift(shortSide) else 0
+                val gap = shortSide * look.gap / 1000 + if (settings.protectScreen) burnInShift(shortSide) else 0
                 x = if (gravity and Gravity.HORIZONTAL_GRAVITY_MASK == Gravity.CENTER_HORIZONTAL) 0 else gap
                 y = if (gravity and Gravity.VERTICAL_GRAVITY_MASK == Gravity.CENTER_VERTICAL) 0 else gap
             }

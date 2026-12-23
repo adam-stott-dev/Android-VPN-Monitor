@@ -13,6 +13,10 @@
             app:title="Show"
             app:useSimpleSummaryProvider="true"
             app:iconSpaceReserved="false" />
+        <Preference
+            app:key="extra"
+            app:title="Also show"
+            app:iconSpaceReserved="false" />
         <io.github.adamstottdev.vpnmonitor.settings.ColorPreference
             app:key="color"
             app:title="Colour"
@@ -65,9 +69,9 @@
             app:title="Size"
             app:iconSpaceReserved="false" />
         <SeekBarPreference
-            app:key="margin"
+            app:key="gap"
             app:min="0"
-            android:max="20"
+            android:max="50"
             app:seekBarIncrement="1"
             app:showSeekBarValue="true"
             app:updatesContinuously="true"

@@ -31,6 +31,7 @@ object StatusDisplay {
 
     private lateinit var app: Context
     private lateinit var settings: Settings
+    private val wm by lazy { app.getSystemService(WindowManager::class.java) }
     private val handler = Handler(Looper.getMainLooper())
     private val refresh = Runnable { refresh() }
     /** What is on screen now: the main style, and the one shown with it. */
@@ -45,8 +46,8 @@ object StatusDisplay {
 
     private var actual: Showing? = null
     private var preview: Showing? = null
-    /** Which stage a still preview shows, along with the one it shares the screen with. */
-    private var previewStage = Stage.PRIMARY
+    /** Which slot a still preview shows, along with the one it shares the screen with. */
+    private var previewSlot = Slot.PRIMARY
     /** True when the preview should play for real (timing and full screen) instead of holding still. */
     private var previewPlays = false
 
@@ -74,10 +75,10 @@ object StatusDisplay {
         refresh()
     }
 
-    /** Shows how [stage] of [state] looks while the user edits it. Full screen waits for [playPreview]. */
-    fun startPreview(state: VpnState, stage: Stage) {
+    /** Shows how [slot] of [state] looks while the user edits it. Full screen waits for [playPreview]. */
+    fun startPreview(state: VpnState, slot: Slot) {
         preview = Showing(state)
-        previewStage = stage
+        previewSlot = slot
         previewPlays = false
         refresh()
     }
@@ -105,14 +106,14 @@ object StatusDisplay {
         if (now == null || !canShow()) return remove()
 
         val editing = preview != null && !previewPlays
-        val plan = if (editing) Plan(previewStage.main, null)
-        else settings.look(now.state, Stage.PRIMARY)
-            .plan(settings.look(now.state, Stage.SECONDARY), now.elapsed, now.closed)
-        val stage = plan.stage ?: return remove()
-        val main = settings.look(now.state, stage)
+        val plan = if (editing) Plan(previewSlot.main, null)
+        else settings.look(now.state, Slot.PRIMARY)
+            .plan(settings.look(now.state, Slot.SECONDARY), now.elapsed, now.closed)
+        val slot = plan.slot ?: return remove()
+        val main = settings.look(now.state, slot)
         if (main.style == Style.NONE || (editing && main.style == Style.FULLSCREEN)) return remove()
         // A full-screen message covers everything else.
-        val extra = stage.extra?.let { settings.look(now.state, it) }
+        val extra = slot.extra?.let { settings.look(now.state, it) }
             ?.takeIf { it.style != Style.NONE && main.style != Style.FULLSCREEN }
 
         // Windows stack in the order they're added, and the extra one belongs on top.
@@ -132,10 +133,9 @@ object StatusDisplay {
 
     /** Shows [look] in [existing] or a new window, and returns the one now on screen. */
     private fun put(existing: StatusView?, look: Look, showing: Showing): StatusView? {
-        val wm = app.getSystemService(WindowManager::class.java)
         val v = existing ?: StatusView(app, ::close)
         v.show(look, showing.state, showing.since)
-        val params = layout(wm, v, look)
+        val params = layout(v, look)
         val fullScreen = look.style == Style.FULLSCREEN
         if (fullScreen) AppUpdater.dismissPrompts()
         return try {
@@ -165,14 +165,14 @@ object StatusDisplay {
     private fun removeView(v: StatusView?) {
         if (v == null) return
         try {
-            app.getSystemService(WindowManager::class.java).removeViewImmediate(v)
+            wm.removeViewImmediate(v)
         } catch (e: RuntimeException) {
             Log.w(TAG, "Couldn't remove the status", e)
         }
     }
 
-    private fun layout(wm: WindowManager, v: StatusView, look: Look): LayoutParams {
-        val shortSide = shortSide(wm)
+    private fun layout(v: StatusView, look: Look): LayoutParams {
+        val shortSide = shortSide()
         val size = v.windowSize(shortSide)
         // Only the full-screen message takes the remote and touches; the rest never get in the way.
         val input = if (look.style == Style.FULLSCREEN) 0
@@ -213,7 +213,7 @@ object StatusDisplay {
         }
     }
 
-    private fun shortSide(wm: WindowManager): Int {
+    private fun shortSide(): Int {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             return wm.maximumWindowMetrics.bounds.let { min(it.width(), it.height()) }
         }

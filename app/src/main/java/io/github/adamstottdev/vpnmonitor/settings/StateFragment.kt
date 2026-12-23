@@ -5,7 +5,7 @@ import android.os.Bundle
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import io.github.adamstottdev.vpnmonitor.R
-import io.github.adamstottdev.vpnmonitor.display.Stage
+import io.github.adamstottdev.vpnmonitor.display.Slot
 import io.github.adamstottdev.vpnmonitor.display.StatusDisplay
 import io.github.adamstottdev.vpnmonitor.display.Style
 import io.github.adamstottdev.vpnmonitor.vpn.VpnState
@@ -16,15 +16,15 @@ class StateFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedPref
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         // From here on they are separate: changing one leaves the others as they are.
-        for (stage in Stage.entries) Settings(requireContext()).seedLook(state, stage)
+        for (slot in Slot.entries) Settings(requireContext()).seedLook(state, slot)
         // How long the primary style lasts is saved with the rest of it.
-        preferenceManager.sharedPreferencesName = Settings.lookFile(state, Stage.PRIMARY)
+        preferenceManager.sharedPreferencesName = Settings.lookFile(state, Slot.PRIMARY)
         setPreferencesFromResource(R.xml.state, rootKey)
         addScreenTitle(
             getString(if (state == VpnState.CONNECTED) R.string.look_connected else R.string.look_disconnected),
         )
-        onClick("primary") { (activity as SettingsActivity).openLook(state, Stage.PRIMARY) }
-        onClick("secondary") { (activity as SettingsActivity).openLook(state, Stage.SECONDARY) }
+        onClick("primary") { (activity as SettingsActivity).openLook(state, Slot.PRIMARY) }
+        onClick("secondary") { (activity as SettingsActivity).openLook(state, Slot.SECONDARY) }
         onClick("try") { StatusDisplay.playPreview(state) }
     }
 
@@ -44,9 +44,9 @@ class StateFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedPref
 
     private fun refresh() {
         val ctx = context ?: return
-        val primary = Settings(ctx).look(state, Stage.PRIMARY)
-        val secondary = Settings(ctx).look(state, Stage.SECONDARY)
-        findPreference<Preference>("primary")?.summary = describe(ctx, state, Stage.PRIMARY)
+        val primary = Settings(ctx).look(state, Slot.PRIMARY)
+        val secondary = Settings(ctx).look(state, Slot.SECONDARY)
+        findPreference<Preference>("primary")?.summary = describe(ctx, state, Slot.PRIMARY)
         findPreference<Preference>("try")?.isVisible = primary.style != Style.NONE
         findPreference<Preference>("show_for")?.isVisible = primary.style != Style.NONE
         findPreference<Preference>("secondary")?.apply {
@@ -55,7 +55,7 @@ class StateFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedPref
             summary = when {
                 !primary.ends -> getString(R.string.secondary_unused)
                 secondary.style == Style.NONE -> getString(R.string.secondary_off)
-                else -> describe(ctx, state, Stage.SECONDARY)
+                else -> describe(ctx, state, Slot.SECONDARY)
             }
         }
     }

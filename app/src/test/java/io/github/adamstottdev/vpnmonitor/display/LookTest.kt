@@ -12,7 +12,7 @@ class LookTest {
     private val none = dot.copy(style = Style.NONE)
 
     @Test fun `stays all the time when there is no limit`() {
-        assertEquals(Plan(Stage.PRIMARY, null), dot.plan(none, elapsedMs = 86_400_000, closed = false))
+        assertEquals(Plan(Slot.PRIMARY, null), dot.plan(none, elapsedMs = 86_400_000, closed = false))
     }
 
     @Test fun `nothing is shown for the nothing style`() {
@@ -29,23 +29,23 @@ class LookTest {
     @Test fun `a timed look goes away and asks to be checked when it ends`() {
         val look = dot.copy(showSeconds = 5)
         val secondary = none
-        assertEquals(Plan(Stage.PRIMARY, 3_000), look.plan(secondary, 2_000, closed = false))
+        assertEquals(Plan(Slot.PRIMARY, 3_000), look.plan(secondary, 2_000, closed = false))
         assertEquals(Plan(null, null), look.plan(secondary, 5_000, closed = false))
     }
 
     @Test fun `full screen turns into the secondary style when its time is up or it is closed`() {
         val look = dot.copy(style = Style.FULLSCREEN, showSeconds = 10)
         val secondary = Look(Style.BORDER, Look.RED, Motion.PULSE, opacityPercent = 40)
-        assertEquals(Stage.PRIMARY, look.plan(secondary, 9_999, closed = false).stage)
-        assertEquals(Stage.SECONDARY, look.plan(secondary, 10_000, closed = false).stage)
-        assertEquals(Stage.SECONDARY, look.plan(secondary, 100, closed = true).stage)
+        assertEquals(Slot.PRIMARY, look.plan(secondary, 9_999, closed = false).slot)
+        assertEquals(Slot.SECONDARY, look.plan(secondary, 10_000, closed = false).slot)
+        assertEquals(Slot.SECONDARY, look.plan(secondary, 100, closed = true).slot)
     }
 
     @Test fun `full screen without a limit can always be closed`() {
         val look = dot.copy(style = Style.FULLSCREEN)
         val secondary = look
-        assertEquals(Stage.PRIMARY, look.plan(secondary, 3_600_000, closed = false).stage)
-        assertNull(look.plan(secondary, 100, closed = true).stage)
+        assertEquals(Slot.PRIMARY, look.plan(secondary, 3_600_000, closed = false).slot)
+        assertNull(look.plan(secondary, 100, closed = true).slot)
     }
 
     @Test fun `flashing is on for the first half and off for the second`() {
@@ -72,9 +72,9 @@ class LookTest {
 
     @Test fun `nothing extra shows until it is chosen`() {
         for (state in VpnState.entries) {
-            for (stage in Stage.entries.filter { it != it.main }) {
-                assertEquals(Style.NONE, Look.default(state, stage).style)
-                assertEquals(stage, stage.main.extra)
+            for (slot in Slot.entries.filter { it != it.main }) {
+                assertEquals(Style.NONE, Look.default(state, slot).style)
+                assertEquals(slot, slot.main.extra)
             }
         }
     }

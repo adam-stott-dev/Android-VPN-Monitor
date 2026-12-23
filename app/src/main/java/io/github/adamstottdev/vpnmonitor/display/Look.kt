@@ -29,12 +29,16 @@ enum class Motion {
     }
 }
 
-/** The primary style shows when the VPN changes. An optional secondary style replaces it once its time is up or it's closed. */
-enum class Stage {
+/**
+ * The places a [Look] can fill in each VPN state. The primary style shows when the VPN changes,
+ * and an optional secondary style replaces it once its time is up or it's closed. Each can have
+ * an extra one that shows at the same time.
+ */
+enum class Slot {
     PRIMARY, PRIMARY_EXTRA, SECONDARY, SECONDARY_EXTRA;
 
     /** The one that can show at the same time as this, or null if this is that one. */
-    val extra: Stage?
+    val extra: Slot?
         get() = when (this) {
             PRIMARY -> PRIMARY_EXTRA
             SECONDARY -> SECONDARY_EXTRA
@@ -42,14 +46,14 @@ enum class Stage {
         }
 
     /** The primary or secondary style this belongs to. */
-    val main: Stage
+    val main: Slot
         get() = when (this) {
             PRIMARY, PRIMARY_EXTRA -> PRIMARY
             SECONDARY, SECONDARY_EXTRA -> SECONDARY
         }
 }
 
-/** Everything about how one stage of one VPN state is shown. Each has its own. */
+/** Everything about how one [Slot] of one VPN state is shown. Each has its own. */
 data class Look(
     val style: Style,
     val color: Int,
@@ -77,28 +81,28 @@ data class Look(
         const val GREEN = 0xFF00C853.toInt()
         const val RED = 0xFFFF1744.toInt()
 
-        fun default(state: VpnState, stage: Stage = Stage.PRIMARY): Look {
+        fun default(state: VpnState, slot: Slot = Slot.PRIMARY): Look {
             val look = when (state) {
                 VpnState.CONNECTED ->
-                    Look(if (stage == Stage.PRIMARY) Style.DOT else Style.NONE, GREEN, opacityPercent = 80)
+                    Look(if (slot == Slot.PRIMARY) Style.DOT else Style.NONE, GREEN, opacityPercent = 80)
                 VpnState.DISCONNECTED -> Look(Style.DOT, RED, motion = Motion.FLASH)
             }
             // Off, and in another corner so that it doesn't land on top of the main one.
-            return if (stage == stage.main) look else look.copy(style = Style.NONE, position = Position.TOP_LEFT)
+            return if (slot == slot.main) look else look.copy(style = Style.NONE, position = Position.TOP_LEFT)
         }
     }
 }
 
 /** What to draw now, and when to look again (null: not until something changes). */
-data class Plan(val stage: Stage?, val nextInMs: Long?)
+data class Plan(val slot: Slot?, val nextInMs: Long?)
 
 /** Decides what to show for a state that began [elapsedMs] ago with this look as its primary style. */
 fun Look.plan(secondary: Look, elapsedMs: Long, closed: Boolean): Plan {
     if (style == Style.NONE) return Plan(null, null)
     val limitMs = showSeconds * 1000L
     val over = closed || (limitMs > 0 && elapsedMs >= limitMs)
-    if (!over) return Plan(Stage.PRIMARY, if (limitMs > 0) limitMs - elapsedMs else null)
+    if (!over) return Plan(Slot.PRIMARY, if (limitMs > 0) limitMs - elapsedMs else null)
     // A full-screen message can't follow itself: it would be impossible to close.
     if (secondary.style == Style.NONE || secondary.style == Style.FULLSCREEN) return Plan(null, null)
-    return Plan(Stage.SECONDARY, null)
+    return Plan(Slot.SECONDARY, null)
 }

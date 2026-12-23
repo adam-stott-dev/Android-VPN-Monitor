@@ -2,25 +2,18 @@ package io.github.adamstottdev.vpnmonitor.settings
 
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceScreen
 import io.github.adamstottdev.updater.AppUpdater
-import io.github.adamstottdev.vpnmonitor.display.Stage
+import io.github.adamstottdev.vpnmonitor.display.Slot
 import io.github.adamstottdev.vpnmonitor.service.MonitorService
 import io.github.adamstottdev.vpnmonitor.vpn.VpnState
 
 class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPreferenceStartScreenCallback {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Android 15 draws apps behind the status and navigation bars.
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content)) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            WindowInsetsCompat.CONSUMED
-        }
+        keepClearOfSystemBars()
         val settings = Settings(this)
         if (settings.monitoring) MonitorService.start(this)
         if (savedInstanceState == null) {
@@ -46,7 +39,7 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
 
     fun openState(state: VpnState) = open(StateFragment.forState(state))
 
-    fun openLook(state: VpnState, stage: Stage) = open(LookFragment.forLook(state, stage))
+    fun openLook(state: VpnState, slot: Slot) = open(LookFragment.forLook(state, slot))
 
     private fun open(fragment: Fragment) {
         supportFragmentManager.beginTransaction()

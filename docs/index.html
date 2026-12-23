@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VPN Monitor for Android TV and Android</title>
+<meta name="description" content="See at a glance whether your VPN is connected, on Android TV and Android phones. Free and open source.">
+<meta name="theme-color" content="#151c30">
+<meta property="og:type" content="website">
+<meta property="og:title" content="VPN Monitor">
+<meta property="og:description" content="See at a glance whether your VPN is connected, on Android TV and Android phones.">
+<meta property="og:url" content="https://adam-stott-dev.github.io/Android-VPN-Monitor/">
+<meta property="og:image" content="https://adam-stott-dev.github.io/Android-VPN-Monitor/brand/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="brand/logo.svg" type="image/svg+xml">
+<style>
+  :root { --text: #f2f5fb; --muted: #b3bdd2; --line: #ffffff1f; --green: #00c853; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--text); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #151c30 linear-gradient(135deg, #1b2740, #171b34 55%, #221d40) fixed;
+  }
+  main, footer { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+  a { color: #8fe3b0; text-underline-offset: 3px; }
+  a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  img { display: block; max-width: 100%; height: auto; }
+  h1 { font-size: clamp(2.2rem, 6vw, 3.4rem); line-height: 1.1; margin: 20px 0 12px; }
+  h2 { font-size: 1.6rem; margin: 0 0 16px; }
+  section { padding: 36px 0; }
+  .hero { text-align: center; padding: 56px 0 36px; }
+  .hero .logo { width: 84px; margin: 0 auto; }
+  .lead { font-size: 1.2rem; color: var(--muted); max-width: 34em; margin: 0 auto 28px; }
+  .button {
+    display: inline-block; padding: 14px 30px; border-radius: 12px; background: var(--green);
+    color: #06210f; font-weight: 700; font-size: 1.1rem; text-decoration: none;
+  }
+  .button:hover { background: #2fdc77; }
+  .small { color: var(--muted); font-size: .95rem; }
+  .shot { border: 1px solid var(--line); border-radius: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 24px; }
+  figure { margin: 0; }
+  figcaption { margin-top: 8px; color: var(--muted); }
+  li { margin-bottom: 8px; }
+  footer { border-top: 1px solid var(--line); padding-top: 20px; padding-bottom: 40px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="hero">
+    <img class="logo" src="brand/logo.svg" width="84" height="84" alt="">
+    <h1>VPN Monitor</h1>
+    <p class="lead">See at a glance whether your VPN is connected, on Android TV and Android phones.</p>
+    <a class="button" id="download" href="https://github.com/adam-stott-dev/Android-VPN-Monitor/releases/latest">Download for Android</a>
+    <p class="small"><span id="version">Latest release</span> · Android 8.0 or later · Free and open source</p>
+  </div>
+
+  <img class="shot" src="screenshots/border-and-label.png" width="1920" height="1080" alt="A red border around the TV screen and a label in the corner saying VPN not connected">
+
+  <section>
+    <h2>Make it yours</h2>
+    <div class="grid">
+      <figure>
+        <img class="shot" src="screenshots/label.png" width="1920" height="1080" loading="lazy" alt="A label with a green dot in the corner saying VPN connected">
+        <figcaption>A dot, a label, a border or a full-screen message, or two at once.</figcaption>
+      </figure>
+      <figure>
+        <img class="shot" src="screenshots/style.png" width="1920" height="1080" loading="lazy" alt="The settings for one style">
+        <figcaption>Choose the colour, opacity, movement, size and position.</figcaption>
+      </figure>
+      <figure>
+        <img class="shot" src="screenshots/status-menu.png" width="1920" height="1080" loading="lazy" alt="The menu for when the VPN is not connected">
+        <figcaption>Start bold when the VPN changes, then switch to something smaller.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Install it</h2>
+    <ol>
+      <li>Download the APK on your TV or phone and open it. Android may ask you to allow installs from your browser.</li>
+      <li>Open <strong>VPN Monitor</strong>. The setup guide takes you through each permission.</li>
+      <li>That's it. The app starts with your device and tells you about updates.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>What it checks</h2>
+    <p>It asks Android whether a VPN is connected, and nothing else. It isn't a VPN or a kill switch, so it doesn't block anything when the VPN is off. It can't see a VPN that runs on your router.</p>
+  </section>
+</main>
+<footer class="small">
+  <a href="https://github.com/adam-stott-dev/Android-VPN-Monitor">Source code and full guide on GitHub</a> · MIT licence · Screenshots are rendered from the app's own code.
+</footer>
+<script>
+  // Point the button straight at the newest APK. Without this it opens the latest release page.
+  fetch("https://api.github.com/repos/adam-stott-dev/Android-VPN-Monitor/releases/latest")
+    .then((response) => (response.ok ? response.json() : Promise.reject(response.status)))
+    .then((release) => {
+      const apk = release.assets.find((asset) => asset.name.endsWith(".apk"));
+      if (!apk) return;
+      document.getElementById("download").href = apk.browser_download_url;
+      document.getElementById("version").textContent = `Version ${release.tag_name.replace(/^v/, "")}`;
+    })
+    .catch(() => {});
+</script>
+</body>
+</html>

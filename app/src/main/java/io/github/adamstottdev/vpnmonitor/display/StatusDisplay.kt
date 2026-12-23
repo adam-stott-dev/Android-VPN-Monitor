@@ -27,7 +27,6 @@ import kotlin.math.min
 @SuppressLint("StaticFieldLeak") // only ever holds the application context
 object StatusDisplay {
     private const val TAG = "StatusDisplay"
-    private const val SHIFT_EVERY_MS = 60_000L
 
     private lateinit var app: Context
     private lateinit var settings: Settings
@@ -121,21 +120,23 @@ object StatusDisplay {
             removeView(extraView)
             extraView = null
         }
-        mainView = put(mainView, main, now)
-        if (extra != null) extraView = put(extraView, extra, now)
+        // Holds still while editing, so that the preview shows the distance exactly as set.
+        val shift = if (settings.protectScreen && !editing) burnInShift(now.elapsed, shortSide()) else 0
+        mainView = put(mainView, main, now, shift)
+        if (extra != null) extraView = put(extraView, extra, now, shift)
         isFullScreenShowing = mainView != null && main.style == Style.FULLSCREEN
 
-        val shifts = settings.protectScreen &&
+        val shifts = settings.protectScreen && !editing &&
             listOfNotNull(main, extra).any { it.style == Style.DOT || it.style == Style.LABEL }
         listOfNotNull(plan.nextInMs, if (shifts) SHIFT_EVERY_MS else null).minOrNull()
             ?.let { handler.postDelayed(refresh, it) }
     }
 
     /** Shows [look] in [existing] or a new window, and returns the one now on screen. */
-    private fun put(existing: StatusView?, look: Look, showing: Showing): StatusView? {
+    private fun put(existing: StatusView?, look: Look, showing: Showing, shift: Int): StatusView? {
         val v = existing ?: StatusView(app, ::close)
         v.show(look, showing.state, showing.since)
-        val params = layout(v, look)
+        val params = layout(v, look, shift)
         val fullScreen = look.style == Style.FULLSCREEN
         if (fullScreen) AppUpdater.dismissPrompts()
         return try {
@@ -171,7 +172,7 @@ object StatusDisplay {
         }
     }
 
-    private fun layout(v: StatusView, look: Look): LayoutParams {
+    private fun layout(v: StatusView, look: Look, shift: Int): LayoutParams {
         val shortSide = shortSide()
         val size = v.windowSize(shortSide)
         // Only the full-screen message takes the remote and touches; the rest never get in the way.
@@ -196,20 +197,10 @@ object StatusDisplay {
             if (size != null) {
                 gravity = gravityOf(look.position)
                 // The same gap from both edges in a corner; a centred side stays centred.
-                val gap = shortSide * look.gap / 1000 + if (settings.protectScreen) burnInShift(shortSide) else 0
+                val gap = shortSide * look.gap / 1000 + shift
                 x = if (gravity and Gravity.HORIZONTAL_GRAVITY_MASK == Gravity.CENTER_HORIZONTAL) 0 else gap
                 y = if (gravity and Gravity.VERTICAL_GRAVITY_MASK == Gravity.CENTER_VERTICAL) 0 else gap
             }
-        }
-    }
-
-    /** Moves the status in and out by a few pixels each minute so it doesn't mark OLED screens. */
-    private fun burnInShift(shortSide: Int): Int {
-        val step = shortSide / 180
-        return when ((SystemClock.elapsedRealtime() / SHIFT_EVERY_MS) % 4) {
-            0L -> 0
-            2L -> step * 2
-            else -> step
         }
     }
 

@@ -106,3 +106,20 @@ fun Look.plan(secondary: Look, elapsedMs: Long, closed: Boolean): Plan {
     if (secondary.style == Style.NONE || secondary.style == Style.FULLSCREEN) return Plan(null, null)
     return Plan(Slot.SECONDARY, null)
 }
+
+/** How often [burnInShift] changes. */
+const val SHIFT_EVERY_MS = 60_000L
+
+/**
+ * How many pixels further from the edge to sit after [elapsedMs] on screen, so that the status
+ * doesn't mark OLED screens. It starts exactly where it was set, and stays within a few pixels
+ * (4 at 1080p) so that the distance never looks wrong.
+ */
+fun burnInShift(elapsedMs: Long, shortSide: Int): Int {
+    val step = maxOf(1, shortSide / 540)
+    return when ((elapsedMs / SHIFT_EVERY_MS) % 4) {
+        0L -> 0
+        2L -> step * 2
+        else -> step
+    }
+}

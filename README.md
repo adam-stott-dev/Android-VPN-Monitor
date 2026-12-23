@@ -11,7 +11,7 @@
 [Setting up](#setting-up) ·
 [Good to know](#good-to-know)
 
-<img src="docs/screenshots/border-and-label.png" width="860" alt="A film playing on the TV with a red border around the screen and a label in the corner saying VPN not connected.">
+<img src="docs/screenshots/border-and-label.png" width="860" alt="A red border around the TV screen and a label in the corner saying VPN not connected.">
 
 </div>
 
@@ -38,13 +38,13 @@ how each looks.
 
 | | |
 |---|---|
-| ![A green label in the corner of a film saying VPN connected](docs/screenshots/label.png)<br>**Label:** a few words in the corner, over any app. | ![A red full-screen message saying VPN not connected](docs/screenshots/full-screen.png)<br>**Full screen:** hard to miss. Close it with OK, Back or a tap. |
+| ![A label with a green dot in the corner saying VPN connected](docs/screenshots/label.png)<br>**Label:** a few words in the corner, over any app. | ![A red full-screen message saying VPN not connected](docs/screenshots/full-screen.png)<br>**Full screen:** hard to miss. Close it with OK, Back or a tap. |
 | ![The menu for when the VPN is not connected](docs/screenshots/status-menu.png)<br>**Primary and secondary:** what shows first, and what it switches to. | ![The settings for one style](docs/screenshots/style.png)<br>**Every detail:** changes show on screen straight away. |
 | ![Choosing a colour from swatches or sliders](docs/screenshots/colour.png)<br>**Any colour:** pick one or mix your own. | ![A step of the setup guide](docs/screenshots/setup.png)<br>**Setup guide:** opens the right screen for each permission. |
 
 <p align="center"><img src="docs/screenshots/phone.png" width="260" alt="The settings on a phone"><br><b>On a phone</b></p>
 
-The screenshots are rendered from the app's own code, and the film is drawn artwork.
+The screenshots are rendered from the app's own code, over a plain background.
 
 ## What it checks
 

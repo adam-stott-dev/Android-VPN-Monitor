@@ -13,8 +13,9 @@
 </div>
 
 A small background app that shows the VPN's status on top of whatever is on screen. Out of the
-box that's a green dot when a VPN is connected and a flashing red one when it isn't. You choose
-how each looks.
+box, "VPN connected" shows for ten seconds and then becomes a faint green dot, and when
+there's no VPN, a red border and a flashing "VPN not connected" stay on screen. You choose how each
+looks.
 
 ## Features
 
@@ -24,6 +25,8 @@ how each looks.
   smaller after a few seconds.
 - **Your look:** any colour and opacity; steady, flashing or pulsing; and the speed, shape, size,
   position, distance from the edge, border thickness and wording.
+- **Only in some apps:** limit any style to the apps you choose, such as a label that only shows in your
+  video player.
 - **Set separately** for connected and not connected, so you can have nothing at all while the VPN
   is on and a red border when it drops.
 - **Live preview:** the real status changes on screen as you change its settings.
@@ -44,8 +47,12 @@ The screenshots are rendered from the app's own code, over a plain background.
 
 ## What it checks
 
-It asks Android whether any VPN is connected on the device, and nothing else. It makes no
-connections of its own, except to check for updates.
+It asks Android whether any VPN is connected on the device. It makes no connections of its own,
+except to check for updates.
+
+If you limit a style to some apps, it also needs to know which app is open. Android only allows
+that through an accessibility service, which stays off until you turn it on. It can't read what is
+on screen, and nothing is saved or sent anywhere.
 
 - It isn't a VPN or a kill switch: it doesn't block anything when the VPN is off.
 - It can't tell whether the VPN's server is working, only that Android has the VPN connected.

@@ -17,6 +17,16 @@
             app:key="extra"
             app:title="Also show"
             app:iconSpaceReserved="false" />
+        <MultiSelectListPreference
+            app:key="apps"
+            app:title="Only in these apps"
+            app:enabled="false"
+            app:iconSpaceReserved="false" />
+        <Preference
+            app:key="apps_permission"
+            app:title="See which app is open"
+            app:summary="Not allowed yet, so this style shows in every app. Select to allow it."
+            app:iconSpaceReserved="false" />
         <io.github.adamstottdev.vpnmonitor.settings.ColorPreference
             app:key="color"
             app:title="Colour"

@@ -73,23 +73,43 @@ data class Look(
     val text: String = "",
     /** How long the primary style lasts after the VPN changes; 0 for all the time. */
     val showSeconds: Int = 0,
+    /** Package names of the only apps to show in; empty for everywhere. */
+    val apps: Set<String> = emptySet(),
 ) {
     /** Whether a primary style like this can end, and so have a secondary style. */
     val ends get() = style == Style.FULLSCREEN || (style != Style.NONE && showSeconds > 0)
 
-    companion object {
-        const val GREEN = 0xFF00C853.toInt()
-        const val RED = 0xFFFF1744.toInt()
+    /** Whether this shows while [openApp] is open (null: not known yet). */
+    fun showsIn(openApp: String?) = apps.isEmpty() || openApp in apps
 
-        fun default(state: VpnState, slot: Slot = Slot.PRIMARY): Look {
-            val look = when (state) {
-                VpnState.CONNECTED ->
-                    Look(if (slot == Slot.PRIMARY) Style.DOT else Style.NONE, GREEN, opacityPercent = 80)
-                VpnState.DISCONNECTED -> Look(Style.DOT, RED, motion = Motion.FLASH)
+    companion object {
+        private const val SLOW_MS = 2_000L
+        const val GREEN = 0xFF00C853.toInt()
+        const val RED = 0xFFFF0000.toInt()
+        /** The default up to version 0.1.10, which looked pink on some TVs. */
+        const val OLD_RED = 0xFFFF1744.toInt()
+
+        /** What each style starts as, until the user changes it. */
+        fun default(state: VpnState, slot: Slot = Slot.PRIMARY): Look = when (state) {
+            // Says so in words for a moment, then leaves a faint dot.
+            VpnState.CONNECTED -> when (slot) {
+                Slot.PRIMARY ->
+                    Look(Style.LABEL, GREEN, Motion.PULSE, SLOW_MS, opacityPercent = 80, gap = 5, showSeconds = 10)
+                Slot.SECONDARY -> Look(Style.DOT, GREEN, Motion.PULSE, SLOW_MS, opacityPercent = 5, size = 30, gap = 3)
+                else -> unused(GREEN, Position.TOP_LEFT)
             }
-            // Off, and in another corner so that it doesn't land on top of the main one.
-            return if (slot == slot.main) look else look.copy(style = Style.NONE, position = Position.TOP_LEFT)
+            // Words and a border together, for as long as there is no VPN.
+            VpnState.DISCONNECTED -> when (slot) {
+                // Far enough in to be clear of the border.
+                Slot.PRIMARY -> Look(Style.LABEL, RED, Motion.FLASH, gap = 20)
+                Slot.PRIMARY_EXTRA -> Look(Style.BORDER, RED)
+                Slot.SECONDARY -> unused(RED, Position.TOP_RIGHT)
+                Slot.SECONDARY_EXTRA -> unused(RED, Position.TOP_LEFT)
+            }
         }
+
+        /** Off. An extra one starts in another corner, so that it doesn't land on top of the main one. */
+        private fun unused(color: Int, position: Position) = Look(Style.NONE, color, position = position)
     }
 }
 

@@ -16,6 +16,7 @@ import android.view.Gravity
 import android.view.WindowManager
 import android.view.WindowManager.LayoutParams
 import io.github.adamstottdev.updater.AppUpdater
+import io.github.adamstottdev.vpnmonitor.service.AppWatcher
 import io.github.adamstottdev.vpnmonitor.settings.Settings
 import io.github.adamstottdev.vpnmonitor.vpn.VpnState
 import kotlin.math.min
@@ -60,6 +61,7 @@ object StatusDisplay {
         app = context.applicationContext
         settings = Settings(app)
         settings.listen(onSettingChanged)
+        AppWatcher.onAppChanged = ::refresh
         // Appear as soon as the permission is given, without reopening the app.
         app.getSystemService(AppOpsManager::class.java)
             .startWatchingMode(AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW, app.packageName) { _, _ -> refreshSoon() }
@@ -115,15 +117,22 @@ object StatusDisplay {
         val extra = slot.extra?.let { settings.look(now.state, it) }
             ?.takeIf { it.style != Style.NONE && main.style != Style.FULLSCREEN }
 
+        val showMain = belongsHere(main)
+        val showExtra = extra != null && belongsHere(extra)
+
+        if (!showMain) {
+            removeView(mainView)
+            mainView = null
+        }
         // Windows stack in the order they're added, and the extra one belongs on top.
-        if (extra == null || mainView == null) {
+        if (!showExtra || (showMain && mainView == null)) {
             removeView(extraView)
             extraView = null
         }
         // Holds still while editing, so that the preview shows the distance exactly as set.
         val shift = if (settings.protectScreen && !editing) burnInShift(now.elapsed, shortSide()) else 0
-        mainView = put(mainView, main, now, shift)
-        if (extra != null) extraView = put(extraView, extra, now, shift)
+        if (showMain) mainView = put(mainView, main, now, shift)
+        if (extra != null && showExtra) extraView = put(extraView, extra, now, shift)
         isFullScreenShowing = mainView != null && main.style == Style.FULLSCREEN
 
         val shifts = settings.protectScreen && !editing &&
@@ -131,6 +140,13 @@ object StatusDisplay {
         listOfNotNull(plan.nextInMs, if (shifts) SHIFT_EVERY_MS else null).minOrNull()
             ?.let { handler.postDelayed(refresh, it) }
     }
+
+    /**
+     * Whether the app that is open is one [look] shows in. Previews always show. So does everything
+     * until the user lets this app see which one is open: too much is better than a missed warning.
+     */
+    private fun belongsHere(look: Look) =
+        preview != null || look.showsIn(AppWatcher.openApp) || !AppWatcher.isAllowed(app)
 
     /** Shows [look] in [existing] or a new window, and returns the one now on screen. */
     private fun put(existing: StatusView?, look: Look, showing: Showing, shift: Int): StatusView? {

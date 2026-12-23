@@ -70,18 +70,39 @@ class LookTest {
         assertTrue(off.cycleMs >= 500)
     }
 
-    @Test fun `nothing extra shows until it is chosen`() {
-        for (state in VpnState.entries) {
-            for (slot in Slot.entries.filter { it != it.main }) {
-                assertEquals(Style.NONE, Look.default(state, slot).style)
-                assertEquals(slot, slot.main.extra)
-            }
-        }
+    @Test fun `connected starts as a label and becomes a faint dot after ten seconds`() {
+        val primary = Look.default(VpnState.CONNECTED)
+        val secondary = Look.default(VpnState.CONNECTED, Slot.SECONDARY)
+        assertEquals(Style.LABEL, primary.style)
+        assertEquals(Style.DOT, secondary.style)
+        assertEquals(5, secondary.opacityPercent)
+        assertEquals(Plan(Slot.PRIMARY, 10_000), primary.plan(secondary, 0, closed = false))
+        assertEquals(Plan(Slot.SECONDARY, null), primary.plan(secondary, 10_000, closed = false))
+    }
+
+    @Test fun `not connected starts as a label with a border and never changes`() {
+        val primary = Look.default(VpnState.DISCONNECTED)
+        val border = Look.default(VpnState.DISCONNECTED, Slot.PRIMARY_EXTRA)
+        assertEquals(Style.LABEL, primary.style)
+        assertEquals(Style.BORDER, border.style)
+        assertEquals(Motion.STEADY, border.motion)
+        assertTrue(primary.gap > border.thickness)
+        assertFalse(primary.ends)
+        assertEquals(Style.NONE, Look.default(VpnState.DISCONNECTED, Slot.SECONDARY).style)
     }
 
     @Test fun `starts exactly at the distance set and only drifts a few pixels from it`() {
         assertEquals(0, burnInShift(0, 1080))
         assertEquals(0, burnInShift(SHIFT_EVERY_MS - 1, 1080))
         assertEquals(listOf(0, 2, 4, 2, 0), (0L..4L).map { burnInShift(it * SHIFT_EVERY_MS, 1080) })
+    }
+
+    @Test fun `shows everywhere until it is limited to some apps`() {
+        assertTrue(dot.showsIn(null))
+        assertTrue(dot.showsIn("a.player"))
+        val limited = dot.copy(apps = setOf("a.player"))
+        assertTrue(limited.showsIn("a.player"))
+        assertFalse(limited.showsIn("a.browser"))
+        assertFalse(limited.showsIn(null))
     }
 }

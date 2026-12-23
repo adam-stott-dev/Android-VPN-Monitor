@@ -23,6 +23,7 @@ import androidx.appcompat.app.AppCompatActivity
 import io.github.adamstottdev.updater.AppUpdater
 import io.github.adamstottdev.vpnmonitor.R
 import io.github.adamstottdev.vpnmonitor.display.StatusDisplay
+import io.github.adamstottdev.vpnmonitor.service.AppWatcher
 import io.github.adamstottdev.vpnmonitor.vpn.VpnState
 
 /**
@@ -31,7 +32,7 @@ import io.github.adamstottdev.vpnmonitor.vpn.VpnState
  * out, except showing over other apps: the app is no use without it, so that one says so.
  */
 class SetupActivity : AppCompatActivity() {
-    private enum class Step { WELCOME, OVERLAY, NOTIFICATIONS, BATTERY, UPDATES, FINISH }
+    private enum class Step { WELCOME, OVERLAY, NOTIFICATIONS, BATTERY, APPS, UPDATES, FINISH }
 
     /** A permission step: what it's for, how to check it, and how to open its screen. */
     private class Permission(
@@ -43,16 +44,24 @@ class SetupActivity : AppCompatActivity() {
         val open: (() -> Unit)?,
     )
 
+    /** True when a style was just limited to some apps: only that step shows. */
+    private val onlyApps by lazy { intent.getBooleanExtra(EXTRA_ONLY_APPS, false) }
+
     /** The permissions this device needs and has a screen for, in order. */
     private val permissions by lazy {
-        mapOf(
-            Step.OVERLAY to overlay(),
-            Step.NOTIFICATIONS to notifications(),
-            Step.BATTERY to battery(),
-            Step.UPDATES to updates(),
-        ).filterValues { it.open != null || !it.optional }
+        if (onlyApps) return@lazy mapOf(Step.APPS to apps())
+        buildMap {
+            put(Step.OVERLAY, overlay())
+            put(Step.NOTIFICATIONS, notifications())
+            put(Step.BATTERY, battery())
+            if (Settings(this@SetupActivity).limitsApps) put(Step.APPS, apps())
+            put(Step.UPDATES, updates())
+        }.filterValues { it.open != null || !it.optional }
     }
-    private val steps by lazy { Step.entries.filter { it == Step.WELCOME || it == Step.FINISH || it in permissions } }
+    private val steps by lazy {
+        if (onlyApps) listOf(Step.APPS)
+        else Step.entries.filter { it == Step.WELCOME || it == Step.FINISH || it in permissions }
+    }
     private var index = 0
 
     /** Steps whose button was pressed. */
@@ -140,14 +149,14 @@ class SetupActivity : AppCompatActivity() {
                 Settings(this).setupDone = true
                 finish()
             }
-            else -> go(index + 1)
+            else -> if (onlyApps) finish() else go(index + 1)
         }
     }
 
     private fun render() {
         main.removeCallbacks(poll)
         val step = current
-        stepCount.text = permissions.keys.indexOf(step).takeIf { it >= 0 }
+        stepCount.text = permissions.keys.indexOf(step).takeIf { it >= 0 && !onlyApps }
             ?.let { getString(R.string.setup_step_of, it + 1, permissions.size) } ?: ""
         stepCount.visibility = if (stepCount.text.isEmpty()) View.GONE else View.VISIBLE
         action.visibility = View.VISIBLE
@@ -170,7 +179,7 @@ class SetupActivity : AppCompatActivity() {
                 if (p.granted()) {
                     showStatus(R.string.setup_allowed, OK)
                     action.visibility = View.GONE
-                    next.setText(R.string.setup_next)
+                    next.setText(if (onlyApps) R.string.setup_finish else R.string.setup_next)
                     focus = next
                 } else {
                     showStatus(if (p.optional) R.string.setup_not_allowed_optional else R.string.setup_not_allowed, WARN)
@@ -267,6 +276,14 @@ class SetupActivity : AppCompatActivity() {
         ),
     )
 
+    private fun apps() = Permission(
+        title = R.string.setup_apps_title,
+        body = R.string.setup_apps_body,
+        optional = true,
+        granted = { AppWatcher.isAllowed(this) },
+        open = opener(Intent(AndroidSettings.ACTION_ACCESSIBILITY_SETTINGS)),
+    )
+
     private fun updates() = Permission(
         title = R.string.setup_updates_title,
         body = R.string.setup_updates_body,
@@ -302,12 +319,18 @@ class SetupActivity : AppCompatActivity() {
 
     companion object {
         private const val STATE_INDEX = "index"
+        private const val EXTRA_ONLY_APPS = "only_apps"
         private const val OK = 0xFF81C784.toInt()
         private const val WARN = 0xFFFFB74D.toInt()
         private const val PLAIN = 0xFFCCCCCC.toInt()
 
         fun start(context: Context) {
             context.startActivity(Intent(context, SetupActivity::class.java))
+        }
+
+        /** Opens just the step that lets styles show only in some apps. */
+        fun startForApps(context: Context) {
+            context.startActivity(Intent(context, SetupActivity::class.java).putExtra(EXTRA_ONLY_APPS, true))
         }
     }
 }

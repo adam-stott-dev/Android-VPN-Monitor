@@ -4,6 +4,7 @@ import android.content.SharedPreferences
 import android.os.Bundle
 import androidx.preference.EditTextPreference
 import androidx.preference.ListPreference
+import androidx.preference.MultiSelectListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import io.github.adamstottdev.vpnmonitor.R
@@ -11,7 +12,9 @@ import io.github.adamstottdev.vpnmonitor.display.Motion
 import io.github.adamstottdev.vpnmonitor.display.Slot
 import io.github.adamstottdev.vpnmonitor.display.StatusDisplay
 import io.github.adamstottdev.vpnmonitor.display.Style
+import io.github.adamstottdev.vpnmonitor.service.AppWatcher
 import io.github.adamstottdev.vpnmonitor.vpn.VpnState
+import kotlin.concurrent.thread
 
 /**
  * How one slot of one VPN state looks. While it is open the real status on screen previews that
@@ -20,6 +23,9 @@ import io.github.adamstottdev.vpnmonitor.vpn.VpnState
 class LookFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedPreferenceChangeListener {
     private val slot get() = Slot.valueOf(requireArguments().getString(ARG_SLOT)!!)
     private val state get() = VpnState.valueOf(requireArguments().getString(ARG_STATE)!!)
+
+    /** Every app to choose from, once they have loaded. */
+    private var apps: List<InstalledApp>? = null
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         Settings(requireContext()).seedLook(state, slot)
@@ -61,6 +67,8 @@ class LookFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedPrefe
                 it.setSelection(it.text.length)
             }
         }
+        fillApps()
+        onClick("apps_permission") { SetupActivity.startForApps(requireContext()) }
         onClick("try") { StatusDisplay.playPreview(state) }
         onClick("reset") {
             Settings(requireContext()).resetLook(state, slot)
@@ -88,6 +96,37 @@ class LookFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedPrefe
         // Back to a still preview if "Try it" was playing.
         StatusDisplay.startPreview(state, slot)
         showRelevant()
+        if (key == "apps" && needsAppsPermission()) SetupActivity.startForApps(requireContext())
+    }
+
+    private fun needsAppsPermission() =
+        Settings(requireContext()).look(state, slot).apps.isNotEmpty() && !AppWatcher.isAllowed(requireContext())
+
+    /** Offers the installed apps, loading them the first time. */
+    private fun fillApps() {
+        val installed = apps
+        if (installed == null) {
+            val activity = requireActivity()
+            thread {
+                val loaded = installedApps(activity.applicationContext)
+                activity.runOnUiThread {
+                    apps = loaded
+                    if (context != null) fillApps()
+                }
+            }
+            return
+        }
+        findPreference<MultiSelectListPreference>("apps")?.apply {
+            // One that was uninstalled stays in the list, so that it can be taken off.
+            val gone = values.filter { v -> installed.none { it.packageName == v } }
+            entries = (installed.map { it.label } + gone).toTypedArray()
+            entryValues = (installed.map { it.packageName } + gone).toTypedArray()
+            summaryProvider = Preference.SummaryProvider<MultiSelectListPreference> { p ->
+                p.entryValues.indices.filter { p.entryValues[it] in p.values }.joinToString(", ") { p.entries[it] }
+                    .ifEmpty { getString(R.string.apps_all) }
+            }
+            isEnabled = true
+        }
     }
 
     /** Hides the rows that make no difference to the chosen style. */
@@ -104,6 +143,8 @@ class LookFragment : PreferenceFragmentCompat(), SharedPreferences.OnSharedPrefe
         show("extra", extra != null && shown && look.style != Style.FULLSCREEN)
         findPreference<Preference>("extra")?.summary =
             if (extra == null || extra.style == Style.NONE) getString(R.string.extra_off) else describe(ctx, extra)
+        show("apps", shown)
+        show("apps_permission", shown && needsAppsPermission())
         show("color", shown)
         show("opacity", shown)
         show("motion", shown)

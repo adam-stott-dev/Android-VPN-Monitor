@@ -70,5 +70,6 @@ internal fun describe(context: Context, look: Look): String {
     if (look.style == Style.DOT || look.style == Style.LABEL) {
         parts += name(R.array.position_names, R.array.position_values, look.position.name)
     }
+    if (look.style != Style.NONE && look.apps.isNotEmpty()) parts += context.getString(R.string.look_in_apps)
     return parts.mapIndexed { i, s -> if (i == 0) s else s.lowercase() }.joinToString(", ")
 }
